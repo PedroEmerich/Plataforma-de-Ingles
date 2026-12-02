@@ -101,8 +101,6 @@
 
     // nav state
     nav.classList.toggle("is-scrolled", y > 30);
-    nav.classList.toggle("is-hidden", delta > 4 && y > 600 && !document.body.classList.contains("menu-open"));
-    if (delta < -4) nav.classList.remove("is-hidden");
 
     // hero: parallax by mouse + scroll
     curX += (mouseX - curX) * 0.08;

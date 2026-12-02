@@ -243,7 +243,7 @@ path.star { d: path("M0,-10 C1.2,-2.4 2.4,-1.2 10,0 C2.4,1.2 1.2,2.4 0,10 C-1.2,
 .statement__text .w.accent.on { color: var(--butter); }
 
 /* ---------- METHOD (horizontal) ---------- */
-.method { position: relative; height: 560vh; background: var(--cream); }
+.method { position: relative; height: 300vh; background: var(--cream); }
 .method__sticky { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; display: flex; flex-direction: column; justify-content: center; gap: 40px; }
 .method__head .section-title { margin: 0; }
 .method__track { display: flex; gap: 28px; padding-left: max(20px, calc((100% - 1200px) / 2)); will-change: transform; }
@@ -475,7 +475,7 @@ path.star { d: path("M0,-10 C1.2,-2.4 2.4,-1.2 10,0 C2.4,1.2 1.2,2.4 0,10 C-1.2,
 .quiz__body { padding: clamp(28px, 5vw, 48px); }
 
 .q-intro { text-align: center; }
-.q-intro__logo { width: 130px; margin: 0 auto 18px; animation: spin 20s linear infinite; }
+.q-intro__logo { width: 130px; margin: 0 auto 18px; }
 .q-intro h2 { font-size: clamp(2rem, 5vw, 3rem); font-weight: 800; margin-bottom: 12px; }
 .q-intro p { color: var(--ink-soft); font-size: 1.1rem; max-width: 460px; margin: 0 auto 28px; }
 .q-intro__meta { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-bottom: 30px; }
