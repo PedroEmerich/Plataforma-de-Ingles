@@ -1,0 +1,39 @@
+# How You Doing? English — Landing + Plataforma (demo)
+
+Front-end demonstrativo para a escola **How You Doing? · English with Rafaella**.
+HTML, CSS e JS puros. Sem build, sem backend: os dados ficam no `localStorage` do navegador.
+
+## Como abrir
+
+Abra `index.html` no navegador (duplo clique já funciona) ou sirva a pasta:
+
+```bash
+python3 -m http.server 8000
+```
+
+## Páginas
+
+- `index.html` — landing page
+  - Cursor customizado com rastro de estrelas, botões magnéticos, cards com tilt 3D
+  - Barra de progresso, parallax, marquee que acelera com o scroll, texto que acende palavra a palavra, seção "Método" com scroll horizontal
+  - **Teste de nível**: 10 perguntas → Básico, Intermediário ou Avançado (abre também por `index.html#teste`)
+- `plataforma.html` — sistema de ensino, com login demo de 3 perfis:
+  - **Admin**: visão geral, engajamento por turma, usuários (ativar/desativar, "ver como"), turmas, logs, configurações, restaurar dados
+  - **Professora**: turmas por nível e ano, atividades com prazo e correção (nota + feedback), mural com canal geral ou por turma (fixar, reações, comentários), alunos
+  - **Aluno**: atividades pendentes/entregues/corrigidas, entrega com XP, mural, ranking da turma, progresso e conquistas (mostra o resultado do teste de nível do site)
+
+## Estrutura
+
+```
+index.html
+plataforma.html
+assets/css/base.css      tokens, botões, cursor
+assets/css/landing.css   landing + quiz
+assets/css/app.css       plataforma
+assets/js/fx.js          logo, cursor, magnetic, tilt, toast, confetti
+assets/js/main.js        interações da landing
+assets/js/quiz.js        teste de nível
+assets/js/app.js         plataforma (dados de exemplo + views)
+```
+
+Preços, depoimentos e números da landing são ilustrativos.

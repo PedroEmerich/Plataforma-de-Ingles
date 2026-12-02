@@ -1,0 +1,1391 @@
+/* ==========================================================
+   Plataforma How You Doing? — front-end demo
+   Perfis: admin, professora, aluno. Dados em localStorage.
+   ========================================================== */
+(function () {
+  "use strict";
+
+  const STORE = "hyd-demo-v1";
+  const SESSION = "hyd-session";
+  const DAY = 864e5;
+  const root = document.getElementById("app");
+  const modalRoot = document.getElementById("modal-root");
+
+  /* ---------------- constants ---------------- */
+  const LEVELS = {
+    basic: { label: "Basic", cefr: "A1–A2" },
+    intermediate: { label: "Intermediate", cefr: "B1–B2" },
+    advanced: { label: "Advanced", cefr: "C1–C2" },
+  };
+  const TYPES = {
+    exercicio: { label: "Exercício", emoji: "✏️" },
+    listening: { label: "Listening", emoji: "🎧" },
+    speaking: { label: "Speaking", emoji: "🎙️" },
+    writing: { label: "Writing", emoji: "📝" },
+    leitura: { label: "Leitura", emoji: "📖" },
+  };
+  const ROLE_LABEL = { admin: "Administrador", teacher: "Professora", student: "Aluno" };
+  const REACTIONS = ["❤️", "🔥", "👏", "😂"];
+  const YEARS = [2026, 2027, 2028];
+
+  const ICONS = {
+    home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+    users: '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M16 4a4 4 0 0 1 0 8M22 21c0-3-2-5-4-5.5"/>',
+    layers: '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',
+    clipboard: '<rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 4V2h6v2M9 11h6M9 15h4"/>',
+    megaphone: '<path d="M3 10v4h4l6 5V5L7 10z"/><path d="M17 8a5 5 0 0 1 0 8M20 5a9 9 0 0 1 0 14"/>',
+    chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+    log: '<path d="M4 6h16M4 12h16M4 18h10"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    logout: '<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H3"/>',
+    calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    check: '<path d="m5 12 5 5 9-10"/>',
+    pin: '<path d="M12 17v5M8 3h8l-1 7 3 3H6l3-3z"/>',
+    menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+    trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+    eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    send: '<path d="m22 2-11 11M22 2l-7 20-4-9-9-4z"/>',
+    back: '<path d="M19 12H5M11 18l-6-6 6-6"/>',
+    fire: '<path d="M12 22c4 0 7-3 7-7 0-5-5-7-5-12-3 2-6 6-6 10-1-1-2-2-2-4-1 2-1 4-1 6 0 4 3 7 7 7z"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+    swap: '<path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>',
+    trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H3v2a4 4 0 0 0 4 4M17 6h4v2a4 4 0 0 1-4 4"/>',
+    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+    x: '<path d="M6 6l12 12M18 6 6 18"/>',
+    star: '<path d="m12 3 2.7 5.6 6.3.9-4.5 4.4 1 6.1L12 17l-5.5 3 1-6.1L3 9.5l6.3-.9z"/>',
+  };
+  const icon = (n, cls = "") => `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[n] || ""}</svg>`;
+
+  /* ---------------- utils ---------------- */
+  const uid = (p = "id") => p + "-" + Math.random().toString(36).slice(2, 9);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const nl2br = (s) => esc(s).replace(/\n/g, "<br/>");
+  const first = (n) => String(n).split(" ")[0];
+  const initials = (n) => String(n).split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+  const startOfDay = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+  const fmtDate = (t) => new Date(t).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }).replace(".", "");
+  const fmtDateTime = (t) => new Date(t).toLocaleString("pt-BR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }).replace(".", "");
+  function rel(t) {
+    const diff = Date.now() - t;
+    const m = Math.round(diff / 60000);
+    if (m < 1) return "agora";
+    if (m < 60) return `há ${m} min`;
+    const h = Math.round(m / 60);
+    if (h < 24) return `há ${h} h`;
+    const d = Math.round(h / 24);
+    if (d < 30) return `há ${d} dia${d > 1 ? "s" : ""}`;
+    return fmtDate(t);
+  }
+  function dueLabel(t) {
+    const days = Math.round((startOfDay(t) - startOfDay(Date.now())) / DAY);
+    if (days === 0) return { text: "Hoje", cls: "warn" };
+    if (days === 1) return { text: "Amanhã", cls: "warn" };
+    if (days > 1) return { text: `em ${days} dias`, cls: "" };
+    return { text: `encerrada há ${-days} dia${days < -1 ? "s" : ""}`, cls: "late" };
+  }
+  function greeting() {
+    const h = new Date().getHours();
+    return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+  }
+  const todayLabel = () => new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+
+  /* ---------------- data ---------------- */
+  function seed() {
+    const now = Date.now();
+    const d = (n, h = 0) => now + n * DAY + h * 3600e3;
+    const users = [
+      { id: "u-admin", name: "Administrador", email: "admin@howyoudoing.com", role: "admin", active: true, color: "#2a1216", joinedAt: d(-200) },
+      { id: "u-teacher", name: "Rafaella", email: "rafaella@howyoudoing.com", role: "teacher", active: true, color: "#ef4550", joinedAt: d(-200) },
+    ];
+    const palette = ["#f7a8b8", "#ffd97a", "#ef4550", "#fdd8e0", "#ffeebf"];
+    [
+      ["s-lucas", "Lucas Mendes", "c-inter26", 1240, 12],
+      ["s-ana", "Ana Clara", "c-inter26", 1580, 21],
+      ["s-gabriel", "Gabriel Costa", "c-inter26", 720, 3],
+      ["s-bia", "Beatriz Souza", "c-basic26", 410, 5],
+      ["s-joao", "João Pedro", "c-basic26", 380, 0],
+      ["s-davi", "Davi Martins", "c-basic26", 290, 2],
+      ["s-mari", "Mariana Lima", "c-adv26", 2210, 34],
+      ["s-helena", "Helena Duarte", "c-adv26", 1960, 15],
+      ["s-rafael", "Rafael Alves", "c-adv26", 1120, 1],
+      ["s-sofia", "Sofia Ribeiro", null, 0, 0],
+    ].forEach(([id, name, classId, xp, streak], i) =>
+      users.push({
+        id, name, classId, xp, streak, role: "student", active: true,
+        email: name.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, ".") + "@email.com",
+        color: palette[i % palette.length], joinedAt: d(-120 + i * 9),
+      })
+    );
+
+    const classes = [
+      { id: "c-basic26", name: "Basic Stars", level: "basic", year: 2026, schedule: "Seg & Qua · 18h", description: "Primeiros passos com muita conversa e vocabulário do dia a dia.", createdAt: d(-150) },
+      { id: "c-inter26", name: "Intermediate Talks", level: "intermediate", year: 2026, schedule: "Ter & Qui · 19h", description: "Destravando a fala com séries, músicas e situações reais.", createdAt: d(-150) },
+      { id: "c-adv26", name: "Advanced Club", level: "advanced", year: 2026, schedule: "Sex · 20h", description: "Debates, inglês profissional e refinamento de pronúncia.", createdAt: d(-150) },
+      { id: "c-basic27", name: "Basic Kids", level: "basic", year: 2027, schedule: "Sáb · 10h", description: "Turma infantil 2027 — inglês com jogos e música.", createdAt: d(-6) },
+    ];
+
+    const sub = (studentId, at, answer, grade = null, feedback = "") => ({ studentId, at: d(at, -3), answer, grade, feedback });
+    const activities = [
+      { id: "a-friends", classId: "c-inter26", title: "Listening: Friends S01E01", type: "listening", due: d(1, 3), points: 10, createdAt: d(-2),
+        description: "Assista à primeira cena do episódio (até 5:30) sem legenda.\n\n1. Anote 5 expressões que você ouviu.\n2. O que significa “How you doin'?” no contexto do Joey?\n3. Escreva 3 frases usando as expressões.",
+        submissions: [sub("s-ana", -0.3, "1. Let's go / 2. Come on / ...\nJoey uses it to flirt! 😂")] },
+      { id: "a-past", classId: "c-inter26", title: "Simple Past vs Present Perfect", type: "exercicio", due: d(-2), points: 10, createdAt: d(-9),
+        description: "Complete as 15 frases do material da aula 7 escolhendo entre Simple Past e Present Perfect. Justifique 3 delas.",
+        submissions: [
+          sub("s-lucas", -3, "1. have been 2. went 3. has lived ...", 9, "Muito bom, Lucas! Só cuidado com o 'since' na frase 11 ✨"),
+          sub("s-ana", -4, "1. have been 2. went 3. has lived ...", 10, "Perfect! 💯"),
+          sub("s-gabriel", -2.1, "1. was 2. went 3. lived ..."),
+        ] },
+      { id: "a-thanks", classId: "c-inter26", title: "Thanksgiving: 5 things you should know", type: "leitura", due: d(4), points: 5, createdAt: d(-1),
+        description: "Leia o post sobre Thanksgiving e responda: qual tradição você achou mais curiosa e por quê? (mínimo 5 linhas, em inglês)",
+        submissions: [] },
+      { id: "a-intro", classId: "c-basic26", title: "Introduce yourself (áudio)", type: "speaking", due: d(2), points: 10, createdAt: d(-3),
+        description: "Grave um áudio de até 1 minuto se apresentando: nome, idade, cidade, hobbies e por que quer aprender inglês. Cole o link do áudio na resposta.",
+        submissions: [sub("s-bia", -0.5, "https://drive.example/audio-beatriz.mp3")] },
+      { id: "a-numbers", classId: "c-basic26", title: "Numbers & colors", type: "exercicio", due: d(-5), points: 10, createdAt: d(-12),
+        description: "Exercícios 1 a 4 da apostila: números de 1 a 100 e cores.",
+        submissions: [sub("s-joao", -6, "Done! ex 1-4", 8, "Good job! Revise 'thirteen' x 'thirty' 😉"), sub("s-davi", -5.5, "ex 1 a 4 feitos", 7, "Nice! Vamos praticar os números de 40 a 90.")] },
+      { id: "a-debate", classId: "c-adv26", title: "Debate: Social media & teens", type: "writing", due: d(3), points: 15, createdAt: d(-2),
+        description: "Write a 250-word opinion essay: Should social media be banned for under-16s? Use at least 4 linking words.",
+        submissions: [sub("s-mari", -0.2, "In recent years, the debate over...")] },
+      { id: "a-come", classId: "c-adv26", title: "Phrasal verbs with “come”", type: "exercicio", due: d(-1), points: 10, createdAt: d(-7),
+        description: "Use come up with, come across, come down with, come over e come along em frases sobre a sua semana.",
+        submissions: [sub("s-helena", -2, "I came across an old friend...", 10, "Brilliant! 🌟"), sub("s-rafael", -1.2, "I came up with a new idea for...")] },
+    ];
+
+    const reacts = (o) => Object.fromEntries(REACTIONS.map((r) => [r, o[r] || []]));
+    const posts = [
+      { id: "p-welcome", authorId: "u-teacher", classId: null, pinned: true, createdAt: d(-10),
+        body: "Welcome to our new platform! ✨\n\nAqui vocês vão encontrar todas as atividades, avisos e o progresso de vocês. Qualquer dúvida, é só chamar. Let's do this! 💛",
+        reactions: reacts({ "❤️": ["s-lucas", "s-ana", "s-mari", "s-bia"], "🔥": ["s-gabriel", "s-helena"] }),
+        comments: [{ id: "cm1", authorId: "s-ana", body: "Amei!! 😍", at: d(-9.8) }, { id: "cm2", authorId: "s-mari", body: "So cool, teacher!", at: d(-9.5) }] },
+      { id: "p-2027", authorId: "u-teacher", classId: null, pinned: false, createdAt: d(-1, -5),
+        body: "📣 Matrículas para as turmas 2027 abertas! Indique um amigo e ganhe 10% de desconto na próxima mensalidade.",
+        reactions: reacts({ "👏": ["s-lucas", "s-rafael"], "❤️": ["s-davi"] }), comments: [] },
+      { id: "p-thanks", authorId: "u-teacher", classId: null, pinned: false, createdAt: d(-1, -8),
+        body: "🦃 Happy Thanksgiving! Postei uma leitura com 5 coisas que você precisa saber sobre o feriado. Corre lá em Atividades!",
+        reactions: reacts({ "🔥": ["s-ana", "s-lucas"], "😂": ["s-gabriel"] }),
+        comments: [{ id: "cm3", authorId: "s-lucas", body: "Não sabia do perdão do peru 😂", at: d(-0.8) }] },
+      { id: "p-inter", authorId: "u-teacher", classId: "c-inter26", pinned: false, createdAt: d(-0.2),
+        body: "Intermediate Talks: a aula de quinta foi remarcada para sexta, 19h, ok? Same link! 💻",
+        reactions: reacts({ "👏": ["s-ana"] }), comments: [] },
+      { id: "p-adv", authorId: "u-teacher", classId: "c-adv26", pinned: false, createdAt: d(-2),
+        body: "The debate topic is up! Preparem argumentos dos dois lados — vamos sortear na hora quem defende o quê. 😈",
+        reactions: reacts({ "🔥": ["s-mari", "s-helena", "s-rafael"] }), comments: [] },
+    ];
+
+    const logs = [
+      { id: uid("l"), at: d(-0.2), userId: "u-teacher", text: "publicou um aviso em Intermediate Talks" },
+      { id: uid("l"), at: d(-0.2, -1), userId: "s-mari", text: "entregou “Debate: Social media & teens”" },
+      { id: uid("l"), at: d(-0.3), userId: "s-ana", text: "entregou “Listening: Friends S01E01”" },
+      { id: uid("l"), at: d(-0.5), userId: "s-bia", text: "entregou “Introduce yourself (áudio)”" },
+      { id: uid("l"), at: d(-1), userId: "u-teacher", text: "criou a atividade “Thanksgiving: 5 things you should know”" },
+      { id: uid("l"), at: d(-2), userId: "u-teacher", text: "criou a atividade “Listening: Friends S01E01”" },
+      { id: uid("l"), at: d(-6), userId: "u-teacher", text: "criou a turma “Basic Kids” (2027)" },
+      { id: uid("l"), at: d(-7), userId: "u-admin", text: "cadastrou a aluna Sofia Ribeiro" },
+    ];
+
+    return { v: 1, users, classes, activities, posts, logs, settings: { schoolName: "English with Rafaella", whatsapp: "(11) 99999-0000", allowComments: true } };
+  }
+
+  let db = load();
+  function load() {
+    try {
+      const d = JSON.parse(localStorage.getItem(STORE));
+      if (d && d.v === 1) return d;
+    } catch (e) {}
+    const s = seed();
+    persist(s);
+    return s;
+  }
+  function persist(d = db) {
+    try { localStorage.setItem(STORE, JSON.stringify(d)); } catch (e) {}
+  }
+  let session = (() => { try { return JSON.parse(localStorage.getItem(SESSION)) || {}; } catch (e) { return {}; } })();
+  const saveSession = () => { try { localStorage.setItem(SESSION, JSON.stringify(session)); } catch (e) {} };
+
+  const user = (id) => db.users.find((u) => u.id === id) || { name: "Usuário removido", color: "#ccc", role: "student" };
+  const cls = (id) => db.classes.find((c) => c.id === id);
+  const activity = (id) => db.activities.find((a) => a.id === id);
+  const studentsOf = (classId) => db.users.filter((u) => u.role === "student" && u.classId === classId);
+  const actualUser = () => db.users.find((u) => u.id === session.userId);
+  const me = () => db.users.find((u) => u.id === (session.viewAs || session.userId));
+  function log(text, who) {
+    db.logs.unshift({ id: uid("l"), at: Date.now(), userId: who || (me() || {}).id, text });
+    db.logs = db.logs.slice(0, 200);
+  }
+  function commit() { persist(); render(); }
+
+  /* ---------------- ui state ---------------- */
+  const ui = { year: "all", level: "all", actClass: "all", actTab: "pending", feed: "all", role: "all", q: "" };
+
+  /* ---------------- components ---------------- */
+  const avatar = (u, size = "") => `<span class="av ${size}" style="--c:${u.color}" title="${esc(u.name)}">${esc(initials(u.name))}</span>`;
+  const levelTag = (lv) => `<span class="lvl lvl--${lv}">${LEVELS[lv].label} <small>${LEVELS[lv].cefr}</small></span>`;
+  const typeTag = (t) => `<span class="tag">${TYPES[t].emoji} ${TYPES[t].label}</span>`;
+  const empty = (txt, emoji = "✨") => `<div class="empty"><span>${emoji}</span><p>${txt}</p></div>`;
+  const tile = (label, value, ic, tone = "") => `
+    <div class="tile ${tone ? "tile--" + tone : ""}">
+      <span class="tile__ic">${icon(ic)}</span>
+      <strong data-num="${value}">${value}</strong>
+      <span class="tile__label">${label}</span>
+    </div>`;
+  const pageHead = (title, sub = "", actions = "") => `
+    <div class="page-head">
+      <div><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ""}</div>
+      ${actions ? `<div class="page-head__actions">${actions}</div>` : ""}
+    </div>`;
+  const chips = (key, options) => `
+    <div class="chips" role="tablist">
+      ${options.map(([v, l]) => `<button class="chip ${String(ui[key]) === String(v) ? "is-on" : ""}" data-action="filter" data-key="${key}" data-value="${v}">${l}</button>`).join("")}
+    </div>`;
+  const backLink = (href, label) => `<a href="${href}" class="back">${icon("back")} ${label}</a>`;
+
+  function classCard(c) {
+    const st = studentsOf(c.id);
+    const acts = db.activities.filter((a) => a.classId === c.id).length;
+    return `
+      <article class="class-card class-card--${c.level}" data-href="#/turma/${c.id}" data-tilt="6" tabindex="0">
+        <div class="class-card__top">
+          ${levelTag(c.level)}
+          <span class="year">${c.year}</span>
+        </div>
+        <h3>${esc(c.name)}</h3>
+        <p class="muted small">${esc(c.description || "")}</p>
+        <div class="class-card__meta">
+          <span>${icon("clock")} ${esc(c.schedule)}</span>
+          <span>${icon("clipboard")} ${acts} atividade${acts !== 1 ? "s" : ""}</span>
+        </div>
+        <div class="class-card__foot">
+          <div class="stack">${st.slice(0, 5).map((u) => avatar(u, "av--sm")).join("") || '<span class="muted small">Sem alunos ainda</span>'}</div>
+          <span class="small"><b>${st.length}</b> aluno${st.length !== 1 ? "s" : ""}</span>
+        </div>
+      </article>`;
+  }
+
+  function activityRow(a, { showClass = true } = {}) {
+    const c = cls(a.classId);
+    const total = c ? studentsOf(c.id).length : 0;
+    const done = a.submissions.length;
+    const toGrade = a.submissions.filter((s) => s.grade == null).length;
+    const due = dueLabel(a.due);
+    const pct = total ? Math.round((done / total) * 100) : 0;
+    return `
+      <article class="act-row" data-href="#/atividade/${a.id}" tabindex="0">
+        <span class="act-row__emoji">${TYPES[a.type].emoji}</span>
+        <div class="act-row__main">
+          <b>${esc(a.title)}</b>
+          <div class="act-row__meta">
+            ${showClass && c ? `<span class="tag tag--soft">${esc(c.name)} · ${c.year}</span>` : ""}
+            <span class="due ${due.cls}">${icon("calendar")} ${fmtDate(a.due)} · ${due.text}</span>
+            ${toGrade ? `<span class="tag tag--coral">${toGrade} p/ corrigir</span>` : ""}
+          </div>
+        </div>
+        <div class="act-row__prog">
+          <span class="small"><b>${done}</b>/${total} entregas</span>
+          <div class="bar"><i style="width:${pct}%"></i></div>
+        </div>
+      </article>`;
+  }
+
+  function postCard(p, viewer) {
+    const author = user(p.authorId);
+    const c = p.classId ? cls(p.classId) : null;
+    const canMod = viewer.role !== "student";
+    return `
+      <article class="post ${p.pinned ? "post--pinned" : ""}">
+        <header class="post__head">
+          ${avatar(author)}
+          <div class="post__who">
+            <b>${esc(author.name)} <span class="role-badge role-badge--${author.role}">${ROLE_LABEL[author.role]}</span></b>
+            <small>${rel(p.createdAt)} · ${c ? `${esc(c.name)} ${c.year}` : "📢 Canal geral"}</small>
+          </div>
+          ${p.pinned ? `<span class="pin-flag">${icon("pin")} Fixado</span>` : ""}
+          ${canMod ? `
+            <div class="post__tools">
+              <button class="icon-btn" data-action="pin-post" data-id="${p.id}" title="${p.pinned ? "Desafixar" : "Fixar"}">${icon("pin")}</button>
+              <button class="icon-btn" data-action="delete-post" data-id="${p.id}" title="Excluir">${icon("trash")}</button>
+            </div>` : ""}
+        </header>
+        <div class="post__body">${nl2br(p.body)}</div>
+        <div class="post__reactions">
+          ${REACTIONS.map((r) => {
+            const list = p.reactions[r] || [];
+            const mine = list.includes(viewer.id);
+            return `<button class="react ${mine ? "is-on" : ""}" data-action="react" data-id="${p.id}" data-emoji="${r}">${r} <span>${list.length || ""}</span></button>`;
+          }).join("")}
+          <span class="muted small post__ccount">${p.comments.length} comentário${p.comments.length !== 1 ? "s" : ""}</span>
+        </div>
+        ${p.comments.length ? `<div class="comments">${p.comments.map((cm) => {
+          const u = user(cm.authorId);
+          return `<div class="comment">${avatar(u, "av--xs")}<div><b>${esc(u.name)}</b> <span class="muted small">${rel(cm.at)}</span><p>${nl2br(cm.body)}</p></div></div>`;
+        }).join("")}</div>` : ""}
+        ${db.settings.allowComments ? `
+        <form class="comment-form" data-form="comment" data-id="${p.id}">
+          ${avatar(viewer, "av--xs")}
+          <input name="body" placeholder="Escreva um comentário..." autocomplete="off" required maxlength="500" />
+          <button class="icon-btn icon-btn--coral" aria-label="Enviar">${icon("send")}</button>
+        </form>` : ""}
+      </article>`;
+  }
+
+  function feedView(viewer, posts, { composer = false, filters = [] } = {}) {
+    const sorted = [...posts].sort((a, b) => (b.pinned - a.pinned) || (b.createdAt - a.createdAt));
+    return `
+      ${composer ? `
+      <form class="card composer" data-form="post">
+        <div class="composer__row">
+          ${avatar(viewer)}
+          <textarea name="body" rows="3" placeholder="Escreva um aviso para seus alunos... ✨" required maxlength="2000"></textarea>
+        </div>
+        <div class="composer__foot">
+          <label class="field field--inline">
+            <span>Publicar em</span>
+            <select name="classId">
+              <option value="">📢 Canal geral (todos)</option>
+              ${db.classes.map((c) => `<option value="${c.id}">${esc(c.name)} · ${c.year}</option>`).join("")}
+            </select>
+          </label>
+          <label class="check"><input type="checkbox" name="pinned" /> <span>Fixar no topo</span></label>
+          <button class="btn btn--sm">${icon("send")} Publicar</button>
+        </div>
+      </form>` : ""}
+      ${filters.length ? chips("feed", filters) : ""}
+      <div class="feed">${sorted.length ? sorted.map((p) => postCard(p, viewer)).join("") : empty("Nenhum aviso por aqui ainda.", "📭")}</div>`;
+  }
+
+  /* ==========================================================
+     TEACHER VIEWS
+     ========================================================== */
+  const T = {};
+
+  T.inicio = (m) => {
+    const students = db.users.filter((u) => u.role === "student" && u.active);
+    const open = db.activities.filter((a) => a.due >= startOfDay(Date.now()));
+    const toGrade = [];
+    db.activities.forEach((a) => a.submissions.forEach((s) => s.grade == null && toGrade.push({ a, s })));
+    toGrade.sort((x, y) => y.s.at - x.s.at);
+    const upcoming = [...open].sort((x, y) => x.due - y.due).slice(0, 4);
+    const lastPosts = [...db.posts].sort((a, b) => b.createdAt - a.createdAt).slice(0, 2);
+    return `
+      <section class="hello">
+        <div class="hello__text">
+          <p class="hello__date">${todayLabel()}</p>
+          <h1>${greeting()}, ${esc(first(m.name))}! ✨</h1>
+          <p>Você tem <b>${toGrade.length} entrega${toGrade.length !== 1 ? "s" : ""}</b> para corrigir e <b>${open.length} atividade${open.length !== 1 ? "s" : ""}</b> abertas.</p>
+          <div class="hello__actions">
+            <button class="btn btn--butter btn--sm" data-action="new-activity">${icon("plus")} Nova atividade</button>
+            <button class="btn btn--white btn--sm" data-action="new-post">${icon("megaphone")} Novo aviso</button>
+            <button class="btn btn--white btn--sm" data-action="new-class">${icon("layers")} Nova turma</button>
+          </div>
+        </div>
+        <span class="hello__logo" data-logo></span>
+      </section>
+      <div class="tiles">
+        ${tile("Alunos ativos", students.length, "users")}
+        ${tile("Turmas", db.classes.length, "layers", "butter")}
+        ${tile("Atividades abertas", open.length, "clipboard", "pink")}
+        ${tile("Para corrigir", toGrade.length, "check", "coral")}
+      </div>
+      <div class="grid-2">
+        <section class="card">
+          <div class="card__head"><h3>Para corrigir</h3><a href="#/atividades" class="link">Ver atividades →</a></div>
+          ${toGrade.length ? `<ul class="list">${toGrade.slice(0, 5).map(({ a, s }) => {
+            const u = user(s.studentId);
+            return `<li class="list__item" data-href="#/atividade/${a.id}">${avatar(u)}<div class="list__main"><b>${esc(u.name)}</b><small>${esc(a.title)}</small></div><span class="muted small">${rel(s.at)}</span></li>`;
+          }).join("")}</ul>` : empty("Tudo corrigido! 🎉", "🏆")}
+        </section>
+        <section class="card">
+          <div class="card__head"><h3>Próximos prazos</h3></div>
+          ${upcoming.length ? `<ul class="list">${upcoming.map((a) => {
+            const c = cls(a.classId);
+            const due = dueLabel(a.due);
+            return `<li class="list__item" data-href="#/atividade/${a.id}"><span class="emoji-box">${TYPES[a.type].emoji}</span><div class="list__main"><b>${esc(a.title)}</b><small>${c ? esc(c.name) : ""}</small></div><span class="due ${due.cls}">${due.text}</span></li>`;
+          }).join("")}</ul>` : empty("Nenhum prazo próximo.")}
+        </section>
+      </div>
+      <section class="card">
+        <div class="card__head"><h3>Suas turmas</h3><a href="#/turmas" class="link">Gerenciar →</a></div>
+        <div class="class-grid class-grid--compact">${db.classes.map(classCard).join("")}</div>
+      </section>
+      <section class="card">
+        <div class="card__head"><h3>Últimos avisos</h3><a href="#/mural" class="link">Abrir mural →</a></div>
+        <div class="mini-feed">${lastPosts.map((p) => `<div class="mini-post">${avatar(user(p.authorId), "av--sm")}<p>${esc(p.body.slice(0, 140))}${p.body.length > 140 ? "…" : ""}</p><span class="muted small">${rel(p.createdAt)}</span></div>`).join("")}</div>
+      </section>`;
+  };
+
+  T.turmas = (m) => {
+    let list = db.classes;
+    if (ui.year !== "all") list = list.filter((c) => String(c.year) === String(ui.year));
+    if (ui.level !== "all") list = list.filter((c) => c.level === ui.level);
+    const years = [...new Set(db.classes.map((c) => c.year))].sort();
+    return `
+      ${pageHead("Turmas", "Organize suas turmas por nível e por ano.", `<button class="btn btn--sm" data-action="new-class">${icon("plus")} Nova turma</button>`)}
+      <div class="filters">
+        ${chips("year", [["all", "Todos os anos"], ...years.map((y) => [y, y])])}
+        ${chips("level", [["all", "Todos os níveis"], ...Object.entries(LEVELS).map(([k, v]) => [k, v.label])])}
+      </div>
+      ${list.length ? `<div class="class-grid">${list.map(classCard).join("")}</div>` : empty("Nenhuma turma com esses filtros.", "🔍")}`;
+  };
+
+  T.turma = (m, id) => {
+    const c = cls(id);
+    if (!c) return empty("Turma não encontrada.", "😕");
+    const st = studentsOf(c.id);
+    const acts = db.activities.filter((a) => a.classId === c.id).sort((a, b) => b.due - a.due);
+    const posts = db.posts.filter((p) => p.classId === c.id);
+    return `
+      ${backLink("#/turmas", "Turmas")}
+      <section class="class-hero class-hero--${c.level}">
+        <div>
+          <div class="class-hero__tags">${levelTag(c.level)}<span class="year">${c.year}</span></div>
+          <h1>${esc(c.name)}</h1>
+          <p>${esc(c.description || "")}</p>
+          <div class="class-hero__meta"><span>${icon("clock")} ${esc(c.schedule)}</span><span>${icon("users")} ${st.length} alunos</span><span>${icon("clipboard")} ${acts.length} atividades</span></div>
+        </div>
+        <div class="class-hero__actions">
+          <button class="btn btn--sm" data-action="new-activity" data-class="${c.id}">${icon("plus")} Atividade</button>
+          <button class="btn btn--white btn--sm" data-action="new-post" data-class="${c.id}">${icon("megaphone")} Aviso</button>
+          <button class="btn btn--white btn--sm" data-action="edit-class" data-id="${c.id}">Editar</button>
+          <button class="btn btn--ghost btn--sm" data-action="delete-class" data-id="${c.id}">${icon("trash")}</button>
+        </div>
+      </section>
+      <div class="grid-2 grid-2--wide">
+        <section class="card">
+          <div class="card__head"><h3>Atividades da turma</h3></div>
+          ${acts.length ? `<div class="act-list">${acts.map((a) => activityRow(a, { showClass: false })).join("")}</div>` : empty("Nenhuma atividade ainda.", "📝")}
+          <h3 class="sub-title">Avisos da turma</h3>
+          ${posts.length ? `<div class="mini-feed">${posts.map((p) => `<div class="mini-post">${avatar(user(p.authorId), "av--sm")}<p>${esc(p.body)}</p><span class="muted small">${rel(p.createdAt)}</span></div>`).join("")}</div>` : empty("Sem avisos específicos.", "📭")}
+        </section>
+        <section class="card">
+          <div class="card__head"><h3>Alunos (${st.length})</h3><button class="btn btn--white btn--sm" data-action="add-student" data-class="${c.id}">${icon("plus")} Adicionar</button></div>
+          ${st.length ? `<ul class="list">${st.map((u) => {
+            const delivered = db.activities.filter((a) => a.classId === c.id && a.submissions.some((s) => s.studentId === u.id)).length;
+            return `<li class="list__item">${avatar(u)}<div class="list__main"><b>${esc(u.name)}</b><small>${delivered}/${acts.length} entregas · ${u.xp} XP</small></div>
+              <button class="icon-btn" data-action="remove-from-class" data-user="${u.id}" title="Remover da turma">${icon("x")}</button></li>`;
+          }).join("")}</ul>` : empty("Turma vazia. Adicione alunos!", "👋")}
+        </section>
+      </div>`;
+  };
+
+  T.atividades = (m) => {
+    let list = [...db.activities].sort((a, b) => b.createdAt - a.createdAt);
+    if (ui.actClass !== "all") list = list.filter((a) => a.classId === ui.actClass);
+    return `
+      ${pageHead("Atividades", "Crie, acompanhe entregas e corrija.", `<button class="btn btn--sm" data-action="new-activity">${icon("plus")} Nova atividade</button>`)}
+      ${chips("actClass", [["all", "Todas as turmas"], ...db.classes.map((c) => [c.id, `${c.name} · ${c.year}`])])}
+      ${list.length ? `<div class="act-list">${list.map((a) => activityRow(a)).join("")}</div>` : empty("Nenhuma atividade nesta turma.", "📝")}`;
+  };
+
+  T.atividade = (m, id) => {
+    const a = activity(id);
+    if (!a) return empty("Atividade não encontrada.", "😕");
+    const c = cls(a.classId);
+    const st = c ? studentsOf(c.id) : [];
+    const due = dueLabel(a.due);
+    const graded = a.submissions.filter((s) => s.grade != null);
+    const avg = graded.length ? (graded.reduce((s, x) => s + x.grade, 0) / graded.length).toFixed(1) : "—";
+    return `
+      ${backLink("#/atividades", "Atividades")}
+      <section class="card act-detail">
+        <div class="act-detail__head">
+          <span class="act-row__emoji act-row__emoji--lg">${TYPES[a.type].emoji}</span>
+          <div>
+            <div class="act-detail__tags">${typeTag(a.type)}${c ? `<span class="tag tag--soft">${esc(c.name)} · ${c.year}</span>` : ""}<span class="due ${due.cls}">${icon("calendar")} ${fmtDate(a.due)} · ${due.text}</span></div>
+            <h1>${esc(a.title)}</h1>
+          </div>
+          <button class="btn btn--ghost btn--sm" data-action="delete-activity" data-id="${a.id}">${icon("trash")} Excluir</button>
+        </div>
+        <div class="act-detail__desc">${nl2br(a.description)}</div>
+        <div class="tiles tiles--3">
+          ${tile("Entregas", `${a.submissions.length}/${st.length}`, "check")}
+          ${tile("Corrigidas", graded.length, "star", "butter")}
+          ${tile("Média", avg, "trophy", "pink")}
+        </div>
+      </section>
+      <section class="card">
+        <div class="card__head"><h3>Entregas dos alunos</h3></div>
+        ${st.length ? `<div class="subs">${st.map((u) => {
+          const s = a.submissions.find((x) => x.studentId === u.id);
+          if (!s) return `<div class="sub sub--pending">${avatar(u)}<div class="sub__main"><b>${esc(u.name)}</b><small>Ainda não entregou</small></div><span class="status status--pending">Pendente</span></div>`;
+          return `
+            <div class="sub">
+              ${avatar(u)}
+              <div class="sub__main">
+                <b>${esc(u.name)}</b><small>Entregue ${rel(s.at)}</small>
+                <div class="sub__answer">${nl2br(s.answer)}</div>
+                <form class="grade-form" data-form="grade" data-id="${a.id}" data-user="${u.id}">
+                  <label class="field field--inline"><span>Nota</span><input type="number" name="grade" min="0" max="10" step="0.5" value="${s.grade ?? ""}" required /></label>
+                  <input name="feedback" placeholder="Feedback para o aluno ✨" value="${esc(s.feedback)}" />
+                  <button class="btn btn--sm ${s.grade != null ? "btn--white" : ""}">${s.grade != null ? "Atualizar" : "Corrigir"}</button>
+                </form>
+              </div>
+              <span class="status ${s.grade != null ? "status--done" : "status--review"}">${s.grade != null ? `Nota ${s.grade}` : "Para corrigir"}</span>
+            </div>`;
+        }).join("")}</div>` : empty("Esta turma não tem alunos.", "👋")}
+      </section>`;
+  };
+
+  T.mural = (m) => {
+    let posts = db.posts;
+    if (ui.feed === "general") posts = posts.filter((p) => !p.classId);
+    else if (ui.feed !== "all") posts = posts.filter((p) => p.classId === ui.feed);
+    return `
+      ${pageHead("Mural de avisos", "Comunique-se com todos os alunos ou com uma turma específica.")}
+      ${feedView(m, posts, { composer: true, filters: [["all", "Tudo"], ["general", "📢 Canal geral"], ...db.classes.map((c) => [c.id, c.name])] })}`;
+  };
+
+  T.alunos = (m) => {
+    const q = ui.q.trim().toLowerCase();
+    const list = db.users.filter((u) => u.role === "student" && (!q || u.name.toLowerCase().includes(q) || u.email.includes(q)));
+    return `
+      ${pageHead("Alunos", `${list.length} aluno${list.length !== 1 ? "s" : ""} cadastrados`, `<button class="btn btn--sm" data-action="add-student">${icon("plus")} Novo aluno</button>`)}
+      <div class="search">${icon("search")}<input data-input="q" value="${esc(ui.q)}" placeholder="Buscar por nome ou e-mail..." /></div>
+      <div class="card card--flush">
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Aluno</th><th>Turma</th><th>XP</th><th>Sequência</th><th>Entregas</th></tr></thead>
+            <tbody>
+              ${list.map((u) => {
+                const delivered = db.activities.filter((a) => a.submissions.some((s) => s.studentId === u.id)).length;
+                const total = db.activities.filter((a) => a.classId === u.classId).length;
+                return `<tr>
+                  <td><div class="cell-user">${avatar(u, "av--sm")}<div><b>${esc(u.name)}</b><small>${esc(u.email)}</small></div></div></td>
+                  <td><select class="select-sm" data-change="move-student" data-user="${u.id}">
+                    <option value="">— Sem turma —</option>
+                    ${db.classes.map((c) => `<option value="${c.id}" ${u.classId === c.id ? "selected" : ""}>${esc(c.name)} · ${c.year}</option>`).join("")}
+                  </select></td>
+                  <td><b>${u.xp}</b></td>
+                  <td>${u.streak ? `🔥 ${u.streak} dias` : '<span class="muted">—</span>'}</td>
+                  <td>${delivered}/${total}</td>
+                </tr>`;
+              }).join("") || `<tr><td colspan="5">${empty("Nenhum aluno encontrado.", "🔍")}</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+  };
+
+  /* ==========================================================
+     STUDENT VIEWS
+     ========================================================== */
+  const S = {};
+  const myActs = (m) => db.activities.filter((a) => a.classId === m.classId);
+  const subOf = (a, m) => a.submissions.find((s) => s.studentId === m.id);
+  const xpLevel = (xp) => ({ lvl: Math.floor(xp / 500) + 1, cur: xp % 500, pct: ((xp % 500) / 500) * 100 });
+
+  S.inicio = (m) => {
+    const c = cls(m.classId);
+    const acts = myActs(m);
+    const pending = acts.filter((a) => !subOf(a, m)).sort((a, b) => a.due - b.due);
+    const graded = acts.map((a) => subOf(a, m)).filter((s) => s && s.grade != null);
+    const avg = graded.length ? (graded.reduce((s, x) => s + x.grade, 0) / graded.length).toFixed(1) : "—";
+    const lv = xpLevel(m.xp);
+    const pinned = db.posts.filter((p) => p.pinned && (!p.classId || p.classId === m.classId)).sort((a, b) => b.createdAt - a.createdAt)[0];
+    const latest = db.posts.filter((p) => !p.classId || p.classId === m.classId).sort((a, b) => b.createdAt - a.createdAt)[0];
+    return `
+      <section class="hello hello--student">
+        <div class="hello__text">
+          <p class="hello__date">${todayLabel()}</p>
+          <h1>${greeting()}, ${esc(first(m.name))}! ✨</h1>
+          <p>${pending.length ? `Você tem <b>${pending.length} atividade${pending.length !== 1 ? "s" : ""}</b> esperando por você.` : "Tudo em dia! Você está arrasando. 💛"}</p>
+          <div class="xp">
+            <div class="xp__top"><b>Nível ${lv.lvl}</b><span>${lv.cur}/500 XP</span></div>
+            <div class="xp__bar"><i style="--w:${lv.pct}%"></i></div>
+          </div>
+        </div>
+        <div class="streak">
+          <span class="streak__fire">🔥</span>
+          <strong>${m.streak || 0}</strong>
+          <span>dias seguidos</span>
+        </div>
+      </section>
+      <div class="tiles">
+        ${tile("Pendentes", pending.length, "clipboard", "coral")}
+        ${tile("Entregues", acts.length - pending.length, "check", "butter")}
+        ${tile("Média", avg, "star", "pink")}
+        ${tile("XP total", m.xp, "trophy")}
+      </div>
+      <div class="grid-2">
+        <section class="card">
+          <div class="card__head"><h3>Para fazer</h3><a href="#/atividades" class="link">Ver todas →</a></div>
+          ${pending.length ? `<ul class="list">${pending.map((a) => {
+            const due = dueLabel(a.due);
+            return `<li class="list__item" data-action="open-activity" data-id="${a.id}"><span class="emoji-box">${TYPES[a.type].emoji}</span><div class="list__main"><b>${esc(a.title)}</b><small class="due ${due.cls}">${due.text}</small></div><span class="btn btn--sm">Fazer</span></li>`;
+          }).join("")}</ul>` : empty("Nada pendente. Bora descansar? 😌", "🎉")}
+        </section>
+        <section class="card next-class">
+          <div class="card__head"><h3>Minha turma</h3></div>
+          ${c ? `
+            <div class="next-class__box next-class__box--${c.level}">
+              ${levelTag(c.level)}
+              <h4>${esc(c.name)} <span class="year">${c.year}</span></h4>
+              <p>${icon("clock")} ${esc(c.schedule)}</p>
+              <a href="#/turma" class="link">Ver turma →</a>
+            </div>` : empty("Você ainda não está em uma turma.", "👋")}
+          ${(pinned || latest) ? `<div class="mini-post mini-post--hl">${avatar(user((pinned || latest).authorId), "av--sm")}<p>${esc((pinned || latest).body.slice(0, 130))}…</p><a href="#/mural" class="link small">Ler</a></div>` : ""}
+        </section>
+      </div>`;
+  };
+
+  S.atividades = (m) => {
+    const acts = myActs(m).sort((a, b) => a.due - b.due);
+    const groups = {
+      pending: acts.filter((a) => !subOf(a, m)),
+      sent: acts.filter((a) => subOf(a, m) && subOf(a, m).grade == null),
+      graded: acts.filter((a) => subOf(a, m) && subOf(a, m).grade != null),
+    };
+    const list = groups[ui.actTab] || groups.pending;
+    return `
+      ${pageHead("Minhas atividades", "Clique em uma atividade para abrir.")}
+      ${chips("actTab", [["pending", `Pendentes (${groups.pending.length})`], ["sent", `Entregues (${groups.sent.length})`], ["graded", `Corrigidas (${groups.graded.length})`]])}
+      ${list.length ? `<div class="task-grid">${list.map((a) => {
+        const s = subOf(a, m);
+        const due = dueLabel(a.due);
+        return `
+          <article class="task" data-action="open-activity" data-id="${a.id}" tabindex="0">
+            <div class="task__top"><span class="emoji-box">${TYPES[a.type].emoji}</span>${typeTag(a.type)}</div>
+            <h3>${esc(a.title)}</h3>
+            <p class="muted small">${esc(a.description.slice(0, 90))}…</p>
+            <div class="task__foot">
+              <span class="due ${s ? "" : due.cls}">${icon("calendar")} ${fmtDate(a.due)}${s ? "" : " · " + due.text}</span>
+              ${s ? (s.grade != null ? `<span class="status status--done">Nota ${s.grade}</span>` : `<span class="status status--review">Enviada</span>`) : `<span class="status status--pending">+${a.points * 5} XP</span>`}
+            </div>
+          </article>`;
+      }).join("")}</div>` : empty(ui.actTab === "pending" ? "Nenhuma atividade pendente! 🎉" : "Nada por aqui ainda.", ui.actTab === "pending" ? "🏆" : "📭")}`;
+  };
+
+  S.mural = (m) => {
+    let posts = db.posts.filter((p) => !p.classId || p.classId === m.classId);
+    if (ui.feed === "general") posts = posts.filter((p) => !p.classId);
+    else if (ui.feed === "class") posts = posts.filter((p) => p.classId);
+    const c = cls(m.classId);
+    return `
+      ${pageHead("Mural", "Avisos da escola e da sua turma.")}
+      ${feedView(m, posts, { filters: [["all", "Tudo"], ["general", "📢 Canal geral"], ...(c ? [["class", c.name]] : [])] })}`;
+  };
+
+  S.turma = (m) => {
+    const c = cls(m.classId);
+    if (!c) return pageHead("Minha turma") + empty("Você ainda não foi adicionado a uma turma. Fale com a teacher! 💬", "👋");
+    const st = studentsOf(c.id).sort((a, b) => b.xp - a.xp);
+    const teacher = db.users.find((u) => u.role === "teacher");
+    return `
+      <section class="class-hero class-hero--${c.level}">
+        <div>
+          <div class="class-hero__tags">${levelTag(c.level)}<span class="year">${c.year}</span></div>
+          <h1>${esc(c.name)}</h1>
+          <p>${esc(c.description || "")}</p>
+          <div class="class-hero__meta"><span>${icon("clock")} ${esc(c.schedule)}</span><span>${icon("users")} ${st.length} alunos</span></div>
+        </div>
+        ${teacher ? `<div class="teacher-card">${avatar(teacher, "av--lg")}<div><small>Sua teacher</small><b>${esc(teacher.name)}</b></div></div>` : ""}
+      </section>
+      <section class="card">
+        <div class="card__head"><h3>🏆 Ranking de XP da turma</h3></div>
+        <ol class="ranking">${st.map((u, i) => `
+          <li class="${u.id === m.id ? "is-me" : ""}">
+            <span class="ranking__pos">${["🥇", "🥈", "🥉"][i] || i + 1}</span>
+            ${avatar(u)}
+            <b>${esc(u.name)}${u.id === m.id ? " (você)" : ""}</b>
+            <div class="bar"><i style="width:${(u.xp / st[0].xp) * 100}%"></i></div>
+            <span class="ranking__xp">${u.xp} XP</span>
+          </li>`).join("")}
+        </ol>
+      </section>`;
+  };
+
+  S.progresso = (m) => {
+    const acts = myActs(m);
+    const subs = acts.map((a) => subOf(a, m)).filter(Boolean);
+    const lv = xpLevel(m.xp);
+    let quiz = null;
+    try { quiz = JSON.parse(localStorage.getItem("hyd-quiz-result")); } catch (e) {}
+    const badges = [
+      ["🌱", "Primeiro passo", "Entrou na plataforma", true],
+      ["✏️", "Primeira entrega", "Entregou uma atividade", subs.length > 0],
+      ["🔥", "Uma semana on fire", "7 dias seguidos", (m.streak || 0) >= 7],
+      ["💯", "Nota máxima", "Tirou 10 em uma atividade", subs.some((s) => s.grade === 10)],
+      ["🎧", "Good listener", "Entregou um listening", acts.some((a) => a.type === "listening" && subOf(a, m))],
+      ["🏆", "Nível 5", "Chegou a 2000 XP", m.xp >= 2000],
+    ];
+    return `
+      ${pageHead("Meu progresso", "Cada atividade conta. Keep going! 💪")}
+      <div class="grid-2">
+        <section class="card progress-card">
+          <div class="ring" style="--p:${lv.pct}">
+            <div><strong>${lv.lvl}</strong><span>nível</span></div>
+          </div>
+          <div>
+            <h3>${m.xp} XP</h3>
+            <p class="muted">Faltam <b>${500 - lv.cur} XP</b> para o nível ${lv.lvl + 1}.</p>
+            <p class="muted small">Cada atividade entregue vale XP. Atividades corrigidas com nota alta valem bônus!</p>
+          </div>
+        </section>
+        <section class="card">
+          <div class="card__head"><h3>Teste de nível</h3></div>
+          ${quiz ? `<div class="quiz-result"><span class="quiz-result__level retro">${esc(quiz.level)}</span><p>Você acertou <b>${quiz.score}/10</b> no teste do site em ${fmtDate(quiz.at)}.</p><a href="index.html#teste" class="btn btn--white btn--sm">Refazer teste</a></div>`
+          : `<div class="quiz-result"><p>Você ainda não fez o teste de nível do site.</p><a href="index.html#teste" class="btn btn--sm">Fazer agora ✦</a></div>`}
+        </section>
+      </div>
+      <section class="card">
+        <div class="card__head"><h3>Conquistas</h3><span class="muted small">${badges.filter((b) => b[3]).length}/${badges.length}</span></div>
+        <div class="badges">${badges.map(([e, t, d, on]) => `
+          <div class="badge ${on ? "is-on" : ""}" data-tilt="12"><span>${e}</span><b>${t}</b><small>${d}</small></div>`).join("")}
+        </div>
+      </section>`;
+  };
+
+  /* ==========================================================
+     ADMIN VIEWS
+     ========================================================== */
+  const A = {};
+
+  A.inicio = (m) => {
+    const students = db.users.filter((u) => u.role === "student");
+    const active = students.filter((u) => u.active);
+    const totalSubs = db.activities.reduce((s, a) => s + a.submissions.length, 0);
+    const expected = db.activities.reduce((s, a) => s + studentsOf(a.classId).length, 0);
+    const rate = expected ? Math.round((totalSubs / expected) * 100) : 0;
+    return `
+      ${pageHead("Visão geral do sistema", `Painel do administrador · ${todayLabel()}`, `<a href="index.html" class="btn btn--white btn--sm">${icon("globe")} Ver site</a>`)}
+      <div class="tiles tiles--6">
+        ${tile("Usuários", db.users.length, "users")}
+        ${tile("Alunos ativos", active.length, "users", "pink")}
+        ${tile("Turmas", db.classes.length, "layers", "butter")}
+        ${tile("Atividades", db.activities.length, "clipboard")}
+        ${tile("Avisos", db.posts.length, "megaphone")}
+        ${tile("Taxa de entrega", rate + "%", "chart", "coral")}
+      </div>
+      <div class="grid-2">
+        <section class="card">
+          <div class="card__head"><h3>Engajamento por turma</h3><span class="muted small">% de entregas</span></div>
+          <div class="hbars">${db.classes.map((c) => {
+            const acts = db.activities.filter((a) => a.classId === c.id);
+            const n = studentsOf(c.id).length;
+            const exp = acts.length * n;
+            const got = acts.reduce((s, a) => s + a.submissions.length, 0);
+            const pct = exp ? Math.round((got / exp) * 100) : 0;
+            return `<div class="hbar"><span class="hbar__label">${esc(c.name)} <small>${c.year}</small></span><div class="hbar__track"><i class="hbar__fill hbar__fill--${c.level}" style="--w:${pct}%"></i></div><b>${exp ? pct + "%" : "—"}</b></div>`;
+          }).join("")}</div>
+        </section>
+        <section class="card">
+          <div class="card__head"><h3>Status do sistema</h3></div>
+          <ul class="sys">
+            <li><span class="dot dot--ok"></span>Plataforma online<b>99,9%</b></li>
+            <li><span class="dot dot--ok"></span>Último backup<b>hoje, 03:00</b></li>
+            <li><span class="dot dot--ok"></span>Armazenamento<b>1,2 / 10 GB</b></li>
+            <li><span class="dot dot--warn"></span>Entregas sem correção<b>${db.activities.reduce((s, a) => s + a.submissions.filter((x) => x.grade == null).length, 0)}</b></li>
+            <li><span class="dot ${db.users.filter((u) => u.role === "student" && !u.classId).length ? "dot--warn" : "dot--ok"}"></span>Alunos sem turma<b>${db.users.filter((u) => u.role === "student" && !u.classId).length}</b></li>
+          </ul>
+        </section>
+      </div>
+      <section class="card">
+        <div class="card__head"><h3>Atividade recente</h3><a href="#/logs" class="link">Ver tudo →</a></div>
+        ${logList(db.logs.slice(0, 7))}
+      </section>`;
+  };
+
+  function logList(logs) {
+    if (!logs.length) return empty("Nenhum registro.", "📜");
+    return `<ul class="timeline">${logs.map((l) => {
+      const u = user(l.userId);
+      return `<li>${avatar(u, "av--sm")}<p><b>${esc(u.name)}</b> ${esc(l.text)}</p><span class="muted small">${fmtDateTime(l.at)}</span></li>`;
+    }).join("")}</ul>`;
+  }
+
+  A.usuarios = (m) => {
+    const q = ui.q.trim().toLowerCase();
+    let list = db.users;
+    if (ui.role !== "all") list = list.filter((u) => u.role === ui.role);
+    if (q) list = list.filter((u) => u.name.toLowerCase().includes(q) || u.email.includes(q));
+    return `
+      ${pageHead("Usuários", "Gerencie acessos e veja a plataforma como qualquer usuário.", `<button class="btn btn--sm" data-action="add-user">${icon("plus")} Novo usuário</button>`)}
+      <div class="filters">
+        ${chips("role", [["all", "Todos"], ["admin", "Admin"], ["teacher", "Professora"], ["student", "Alunos"]])}
+        <div class="search search--inline">${icon("search")}<input data-input="q" value="${esc(ui.q)}" placeholder="Buscar..." /></div>
+      </div>
+      <div class="card card--flush">
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Usuário</th><th>Perfil</th><th>Turma</th><th>Desde</th><th>Status</th><th></th></tr></thead>
+            <tbody>${list.map((u) => {
+              const c = cls(u.classId);
+              return `<tr class="${u.active ? "" : "is-off"}">
+                <td><div class="cell-user">${avatar(u, "av--sm")}<div><b>${esc(u.name)}</b><small>${esc(u.email)}</small></div></div></td>
+                <td><span class="role-badge role-badge--${u.role}">${ROLE_LABEL[u.role]}</span></td>
+                <td>${c ? `${esc(c.name)} · ${c.year}` : '<span class="muted">—</span>'}</td>
+                <td class="muted">${fmtDate(u.joinedAt)}</td>
+                <td>${u.role === "admin" ? '<span class="muted small">—</span>' : `<button class="switch ${u.active ? "is-on" : ""}" data-action="toggle-user" data-id="${u.id}" aria-label="Ativar/desativar"><i></i></button>`}</td>
+                <td>${u.role !== "admin" ? `<button class="btn btn--white btn--sm" data-action="view-as" data-id="${u.id}">${icon("eye")} Ver como</button>` : ""}</td>
+              </tr>`;
+            }).join("")}</tbody>
+          </table>
+        </div>
+      </div>`;
+  };
+
+  A.turmas = (m) => `
+    ${pageHead("Turmas", "Todas as turmas da escola.", `<button class="btn btn--sm" data-action="new-class">${icon("plus")} Nova turma</button>`)}
+    <div class="card card--flush">
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Turma</th><th>Nível</th><th>Ano</th><th>Horário</th><th>Alunos</th><th>Atividades</th></tr></thead>
+          <tbody>${db.classes.map((c) => `
+            <tr class="is-link" data-href="#/turma/${c.id}">
+              <td><b>${esc(c.name)}</b></td><td>${levelTag(c.level)}</td><td>${c.year}</td><td>${esc(c.schedule)}</td>
+              <td>${studentsOf(c.id).length}</td><td>${db.activities.filter((a) => a.classId === c.id).length}</td>
+            </tr>`).join("")}</tbody>
+        </table>
+      </div>
+    </div>`;
+  A.turma = T.turma;
+  A.atividade = T.atividade;
+  A.mural = T.mural;
+
+  A.logs = () => `${pageHead("Logs de auditoria", "Tudo o que acontece na plataforma, em ordem cronológica.")}<section class="card">${logList(db.logs)}</section>`;
+
+  A.config = () => `
+    ${pageHead("Configurações", "Ajustes gerais da plataforma.")}
+    <div class="grid-2">
+      <form class="card form" data-form="settings">
+        <div class="card__head"><h3>Escola</h3></div>
+        <label class="field"><span>Nome exibido</span><input name="schoolName" value="${esc(db.settings.schoolName)}" required /></label>
+        <label class="field"><span>WhatsApp de contato</span><input name="whatsapp" value="${esc(db.settings.whatsapp)}" /></label>
+        <label class="check"><input type="checkbox" name="allowComments" ${db.settings.allowComments ? "checked" : ""}/> <span>Permitir comentários no mural</span></label>
+        <button class="btn btn--sm">Salvar alterações</button>
+      </form>
+      <section class="card">
+        <div class="card__head"><h3>Dados da demonstração</h3></div>
+        <p class="muted">Esta é uma versão demonstrativa: os dados ficam salvos apenas neste navegador. Você pode restaurar os dados de exemplo a qualquer momento.</p>
+        <button class="btn btn--white btn--sm" data-action="reset-demo">${icon("swap")} Restaurar dados de exemplo</button>
+      </section>
+    </div>`;
+
+  /* ---------------- nav ---------------- */
+  const NAV = {
+    teacher: [["inicio", "Início", "home"], ["turmas", "Turmas", "layers"], ["atividades", "Atividades", "clipboard"], ["mural", "Mural", "megaphone"], ["alunos", "Alunos", "users"]],
+    student: [["inicio", "Início", "home"], ["atividades", "Atividades", "clipboard"], ["mural", "Mural", "megaphone"], ["turma", "Minha turma", "users"], ["progresso", "Progresso", "trophy"]],
+    admin: [["inicio", "Visão geral", "chart"], ["usuarios", "Usuários", "users"], ["turmas", "Turmas", "layers"], ["mural", "Mural", "megaphone"], ["logs", "Logs", "log"], ["config", "Configurações", "settings"]],
+  };
+  const VIEWS = { teacher: T, student: S, admin: A };
+  const PARENT = { turma: "turmas", atividade: "atividades" };
+
+  /* ---------------- shell ---------------- */
+  function shell(m, page, content) {
+    const nav = NAV[m.role];
+    const active = PARENT[page] && m.role !== "student" ? PARENT[page] : page;
+    const real = actualUser();
+    const viewing = session.viewAs && real && real.id !== m.id;
+    const pendingCount = m.role === "student" ? myActs(m).filter((a) => !subOf(a, m)).length
+      : db.activities.reduce((s, a) => s + a.submissions.filter((x) => x.grade == null).length, 0);
+    const badgeFor = { atividades: pendingCount };
+    return `
+      <div class="shell">
+        <aside class="side">
+          <a class="side__brand" href="#/inicio"><span class="side__logo" data-logo></span><div><b>How You Doing?</b><small>${esc(db.settings.schoolName)}</small></div></a>
+          <nav class="side__nav">
+            ${nav.map(([k, l, ic]) => `<a href="#/${k}" class="side__link ${active === k ? "is-on" : ""}">${icon(ic)}<span>${l}</span>${badgeFor[k] && m.role !== "admin" ? `<em>${badgeFor[k]}</em>` : ""}</a>`).join("")}
+          </nav>
+          ${m.role === "student" ? (() => { const lv = xpLevel(m.xp); return `<div class="side__promo"><b>Nível ${lv.lvl}</b><div class="xp__bar"><i style="--w:${lv.pct}%"></i></div><small>${m.xp} XP · 🔥 ${m.streak || 0} dias</small></div>`; })()
+            : m.role === "teacher" ? `<div class="side__promo side__promo--tip"><b>Dica ✨</b><small>Fixe avisos importantes no mural para eles aparecerem no topo para os alunos.</small></div>` : ""}
+          <div class="side__user">
+            ${avatar(m)}
+            <div><b>${esc(m.name)}</b><small>${ROLE_LABEL[m.role]}</small></div>
+            <button class="icon-btn" data-action="logout" title="Sair">${icon("logout")}</button>
+          </div>
+        </aside>
+        <div class="side-overlay" data-action="close-side"></div>
+        <main class="main">
+          ${viewing ? `<div class="viewas">${icon("eye")} Você está vendo a plataforma como <b>${esc(m.name)}</b> (${ROLE_LABEL[m.role]}) <button class="btn btn--sm btn--butter" data-action="exit-view-as">Voltar ao admin</button></div>` : ""}
+          <header class="top">
+            <button class="icon-btn top__burger" data-action="open-side" aria-label="Menu">${icon("menu")}</button>
+            <div class="top__crumbs"><span class="muted">${ROLE_LABEL[m.role]}</span> / <b>${(nav.find((n) => n[0] === active) || nav[0])[1]}</b></div>
+            <div class="top__right">
+              <a href="index.html" class="top__link">${icon("globe")}<span>Ver site</span></a>
+              <button class="top__link" data-action="logout">${icon("swap")}<span>Trocar perfil</span></button>
+              ${avatar(m, "av--sm")}
+            </div>
+          </header>
+          <div class="content">${content}</div>
+        </main>
+      </div>`;
+  }
+
+  /* ---------------- login ---------------- */
+  function renderLogin() {
+    const roles = [
+      ["u-admin", "Administrador", "Monitore tudo: usuários, turmas, logs e engajamento.", "admin", "chart"],
+      ["u-teacher", "Professora", "Crie turmas, poste atividades e avisos, corrija entregas.", "teacher", "layers"],
+      ["s-lucas", "Aluno", "Veja atividades, entregue tarefas e acompanhe seu progresso.", "student", "trophy"],
+    ];
+    root.innerHTML = `
+      <div class="login">
+        <section class="login__brand">
+          <a href="index.html" class="back back--light">${icon("back")} Voltar ao site</a>
+          <div class="login__badge" data-logo></div>
+          <h1>Welcome<br/><span class="retro">back!</span></h1>
+          <p>Inglês real, leve e sem medo de errar — agora com tudo da sua turma num só lugar.</p>
+          <svg class="login__star login__star--1" viewBox="-10 -10 20 20"><path d="${FX.starPath}"/></svg>
+          <svg class="login__star login__star--2" viewBox="-10 -10 20 20"><path d="${FX.starPath}"/></svg>
+        </section>
+        <section class="login__panel">
+          <div class="login__box">
+            <span class="demo-pill">✦ Modo demonstração</span>
+            <h2>Entrar como</h2>
+            <p class="muted">Escolha um perfil para explorar a plataforma.</p>
+            <div class="role-cards">
+              ${roles.map(([id, title, desc, r, ic], i) => `
+                <button class="role-card role-card--${r}" data-action="login" data-id="${id}" style="--i:${i}">
+                  <span class="role-card__ic">${icon(ic)}</span>
+                  <span class="role-card__txt"><b>${title}</b><small>${desc}</small></span>
+                  <span class="role-card__go">→</span>
+                </button>`).join("")}
+            </div>
+            <div class="divider"><span>ou entre com e-mail</span></div>
+            <form class="form" data-form="login">
+              <label class="field"><span>E-mail</span><input type="email" name="email" placeholder="voce@email.com" value="lucas.mendes@email.com" required /></label>
+              <label class="field"><span>Senha</span><input type="password" name="password" value="demo1234" required /></label>
+              <button class="btn" style="width:100%">Entrar</button>
+            </form>
+          </div>
+        </section>
+      </div>`;
+    FX.mountLogos(root);
+  }
+
+  /* ---------------- modal ---------------- */
+  function openModal(title, html) {
+    modalRoot.innerHTML = `
+      <div class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+        <div class="modal__backdrop" data-action="close-modal"></div>
+        <div class="modal__panel">
+          <header class="modal__head"><h2>${title}</h2><button class="icon-btn" data-action="close-modal" aria-label="Fechar">${icon("x")}</button></header>
+          <div class="modal__body">${html}</div>
+        </div>
+      </div>`;
+    const f = modalRoot.querySelector("input, textarea, select");
+    f && f.focus();
+  }
+  function closeModal() {
+    const m = modalRoot.querySelector(".modal");
+    if (!m) return;
+    m.classList.add("is-closing");
+    setTimeout(() => (modalRoot.innerHTML = ""), 250);
+  }
+
+  const classOptions = (sel) => db.classes.map((c) => `<option value="${c.id}" ${sel === c.id ? "selected" : ""}>${esc(c.name)} · ${c.year}</option>`).join("");
+  const isoDate = (t) => new Date(t - new Date(t).getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+
+  function classForm(c = {}) {
+    return `
+      <form class="form" data-form="class" data-id="${c.id || ""}">
+        <label class="field"><span>Nome da turma</span><input name="name" value="${esc(c.name || "")}" placeholder="Ex.: Intermediate Talks" required /></label>
+        <div class="form__row">
+          <label class="field"><span>Nível</span><select name="level">${Object.entries(LEVELS).map(([k, v]) => `<option value="${k}" ${c.level === k ? "selected" : ""}>${v.label} (${v.cefr})</option>`).join("")}</select></label>
+          <label class="field"><span>Ano</span><select name="year">${YEARS.map((y) => `<option ${+c.year === y || (!c.year && y === 2027) ? "selected" : ""}>${y}</option>`).join("")}</select></label>
+        </div>
+        <label class="field"><span>Dias e horário</span><input name="schedule" value="${esc(c.schedule || "")}" placeholder="Ex.: Ter & Qui · 19h" required /></label>
+        <label class="field"><span>Descrição</span><textarea name="description" rows="2" placeholder="Sobre a turma...">${esc(c.description || "")}</textarea></label>
+        <div class="form__actions"><button type="button" class="btn btn--ghost" data-action="close-modal">Cancelar</button><button class="btn">${c.id ? "Salvar" : "Criar turma"}</button></div>
+      </form>`;
+  }
+
+  /* ---------------- render ---------------- */
+  let lastRoute = "";
+  function render() {
+    const m = me();
+    if (!m) { renderLogin(); return; }
+    const h = location.hash.replace(/^#\/?/, "") || "inicio";
+    const [page, param] = h.split("/");
+    const views = VIEWS[m.role];
+    const view = views[page] ? page : "inicio";
+    const content = views[view](m, param);
+    const routeChanged = h !== lastRoute;
+    lastRoute = h;
+    root.innerHTML = shell(m, view, content);
+    FX.mountLogos(root);
+    FX.initTilt("#app [data-tilt]");
+    if (routeChanged) {
+      root.querySelector(".content").classList.add("view-enter");
+      window.scrollTo(0, 0);
+      animateNumbers();
+    }
+    document.title = `${(NAV[m.role].find((n) => n[0] === (PARENT[view] || view)) || [0, "Plataforma"])[1]} · How You Doing?`;
+  }
+
+  function animateNumbers() {
+    root.querySelectorAll("[data-num]").forEach((el) => {
+      const raw = el.dataset.num;
+      const end = parseFloat(raw);
+      if (isNaN(end) || !/^\d+$/.test(raw) || FX.reduceMotion) return;
+      const t0 = performance.now();
+      (function step(t) {
+        const p = Math.min((t - t0) / 900, 1);
+        el.textContent = Math.round(end * (1 - Math.pow(1 - p, 3)));
+        if (p < 1) requestAnimationFrame(step);
+      })(t0);
+    });
+  }
+
+  /* ---------------- actions ---------------- */
+  const actions = {
+    login(el) {
+      session = { userId: el.dataset.id };
+      saveSession();
+      log("entrou na plataforma", el.dataset.id);
+      persist();
+      location.hash = "#/inicio";
+      lastRoute = "";
+      render();
+      FX.toast(`Bem-vindo(a), ${first(user(el.dataset.id).name)}! ✨`);
+    },
+    logout() {
+      session = {};
+      saveSession();
+      location.hash = "";
+      render();
+    },
+    "open-side"() { document.body.classList.add("side-open"); },
+    "close-side"() { document.body.classList.remove("side-open"); },
+    "close-modal": closeModal,
+    filter(el) {
+      ui[el.dataset.key] = el.dataset.value;
+      render();
+    },
+    "new-class"() { openModal("Nova turma", classForm()); },
+    "edit-class"(el) { openModal("Editar turma", classForm(cls(el.dataset.id))); },
+    "delete-class"(el) {
+      const c = cls(el.dataset.id);
+      if (!confirm(`Excluir a turma “${c.name}”? Os alunos ficarão sem turma.`)) return;
+      db.classes = db.classes.filter((x) => x.id !== c.id);
+      db.activities = db.activities.filter((a) => a.classId !== c.id);
+      db.posts = db.posts.filter((p) => p.classId !== c.id);
+      db.users.forEach((u) => u.classId === c.id && (u.classId = null));
+      log(`excluiu a turma “${c.name}”`);
+      location.hash = "#/turmas";
+      commit();
+      FX.toast("Turma excluída.");
+    },
+    "new-activity"(el) {
+      if (!db.classes.length) return FX.toast("Crie uma turma primeiro!");
+      openModal("Nova atividade", `
+        <form class="form" data-form="activity">
+          <label class="field"><span>Título</span><input name="title" placeholder="Ex.: Listening — Friends S01E02" required /></label>
+          <div class="form__row">
+            <label class="field"><span>Turma</span><select name="classId">${classOptions(el.dataset.class)}</select></label>
+            <label class="field"><span>Tipo</span><select name="type">${Object.entries(TYPES).map(([k, v]) => `<option value="${k}">${v.emoji} ${v.label}</option>`).join("")}</select></label>
+          </div>
+          <div class="form__row">
+            <label class="field"><span>Prazo</span><input type="date" name="due" value="${isoDate(Date.now() + 3 * DAY)}" required /></label>
+            <label class="field"><span>Pontos</span><input type="number" name="points" value="10" min="1" max="100" /></label>
+          </div>
+          <label class="field"><span>Instruções</span><textarea name="description" rows="5" placeholder="Explique o que o aluno deve fazer..." required></textarea></label>
+          <div class="form__actions"><button type="button" class="btn btn--ghost" data-action="close-modal">Cancelar</button><button class="btn">${icon("send")} Publicar atividade</button></div>
+        </form>`);
+    },
+    "delete-activity"(el) {
+      const a = activity(el.dataset.id);
+      if (!confirm(`Excluir a atividade “${a.title}”?`)) return;
+      db.activities = db.activities.filter((x) => x.id !== a.id);
+      log(`excluiu a atividade “${a.title}”`);
+      location.hash = "#/atividades";
+      commit();
+      FX.toast("Atividade excluída.");
+    },
+    "new-post"(el) {
+      openModal("Novo aviso", `
+        <form class="form" data-form="post">
+          <label class="field"><span>Mensagem</span><textarea name="body" rows="5" placeholder="Escreva um aviso para seus alunos... ✨" required></textarea></label>
+          <label class="field"><span>Publicar em</span><select name="classId"><option value="">📢 Canal geral (todos)</option>${classOptions(el.dataset.class)}</select></label>
+          <label class="check"><input type="checkbox" name="pinned"/> <span>Fixar no topo do mural</span></label>
+          <div class="form__actions"><button type="button" class="btn btn--ghost" data-action="close-modal">Cancelar</button><button class="btn">${icon("send")} Publicar</button></div>
+        </form>`);
+    },
+    "pin-post"(el) {
+      const p = db.posts.find((x) => x.id === el.dataset.id);
+      p.pinned = !p.pinned;
+      commit();
+      FX.toast(p.pinned ? "Aviso fixado 📌" : "Aviso desafixado");
+    },
+    "delete-post"(el) {
+      if (!confirm("Excluir este aviso?")) return;
+      db.posts = db.posts.filter((x) => x.id !== el.dataset.id);
+      log("excluiu um aviso do mural");
+      commit();
+    },
+    react(el) {
+      const p = db.posts.find((x) => x.id === el.dataset.id);
+      const list = (p.reactions[el.dataset.emoji] ||= []);
+      const id = me().id;
+      const i = list.indexOf(id);
+      i >= 0 ? list.splice(i, 1) : list.push(id);
+      commit();
+      const btn = root.querySelector(`[data-action="react"][data-id="${p.id}"][data-emoji="${el.dataset.emoji}"]`);
+      btn && btn.classList.add("pop");
+    },
+    "add-student"(el) {
+      const free = db.users.filter((u) => u.role === "student" && !u.classId);
+      openModal("Adicionar aluno", `
+        ${el.dataset.class && free.length ? `
+          <form class="form" data-form="enroll" data-class="${el.dataset.class}">
+            <label class="field"><span>Alunos sem turma</span><select name="userId">${free.map((u) => `<option value="${u.id}">${esc(u.name)}</option>`).join("")}</select></label>
+            <div class="form__actions"><button class="btn">Adicionar à turma</button></div>
+          </form>
+          <div class="divider"><span>ou cadastre um novo aluno</span></div>` : ""}
+        <form class="form" data-form="student">
+          <label class="field"><span>Nome completo</span><input name="name" placeholder="Ex.: Laura Fernandes" required /></label>
+          <label class="field"><span>E-mail</span><input type="email" name="email" placeholder="laura@email.com" required /></label>
+          <label class="field"><span>Turma</span><select name="classId"><option value="">— Sem turma —</option>${classOptions(el.dataset.class)}</select></label>
+          <div class="form__actions"><button type="button" class="btn btn--ghost" data-action="close-modal">Cancelar</button><button class="btn">Cadastrar aluno</button></div>
+        </form>`);
+    },
+    "remove-from-class"(el) {
+      const u = user(el.dataset.user);
+      u.classId = null;
+      log(`removeu ${u.name} da turma`);
+      commit();
+      FX.toast(`${first(u.name)} removido(a) da turma.`);
+    },
+    "add-user"() {
+      openModal("Novo usuário", `
+        <form class="form" data-form="student" data-any-role="1">
+          <label class="field"><span>Nome completo</span><input name="name" required /></label>
+          <label class="field"><span>E-mail</span><input type="email" name="email" required /></label>
+          <div class="form__row">
+            <label class="field"><span>Perfil</span><select name="role"><option value="student">Aluno</option><option value="teacher">Professora</option></select></label>
+            <label class="field"><span>Turma (alunos)</span><select name="classId"><option value="">— Sem turma —</option>${classOptions()}</select></label>
+          </div>
+          <div class="form__actions"><button type="button" class="btn btn--ghost" data-action="close-modal">Cancelar</button><button class="btn">Criar usuário</button></div>
+        </form>`);
+    },
+    "toggle-user"(el) {
+      const u = user(el.dataset.id);
+      u.active = !u.active;
+      log(`${u.active ? "ativou" : "desativou"} o acesso de ${u.name}`);
+      commit();
+      FX.toast(`Acesso de ${first(u.name)} ${u.active ? "ativado" : "desativado"}.`);
+    },
+    "view-as"(el) {
+      session.viewAs = el.dataset.id;
+      saveSession();
+      log(`visualizou a plataforma como ${user(el.dataset.id).name}`, session.userId);
+      persist();
+      location.hash = "#/inicio";
+      lastRoute = "";
+      render();
+    },
+    "exit-view-as"() {
+      delete session.viewAs;
+      saveSession();
+      location.hash = "#/usuarios";
+      lastRoute = "";
+      render();
+    },
+    "open-activity"(el) {
+      const m = me();
+      const a = activity(el.dataset.id);
+      const s = subOf(a, m);
+      const due = dueLabel(a.due);
+      openModal(`${TYPES[a.type].emoji} ${esc(a.title)}`, `
+        <div class="act-modal">
+          <div class="act-detail__tags">${typeTag(a.type)}<span class="due ${s ? "" : due.cls}">${icon("calendar")} ${fmtDate(a.due)} · ${due.text}</span><span class="tag tag--soft">+${a.points * 5} XP</span></div>
+          <div class="act-detail__desc">${nl2br(a.description)}</div>
+          ${s ? `
+            <div class="answer-box"><small>Sua resposta · enviada ${rel(s.at)}</small><p>${nl2br(s.answer)}</p></div>
+            ${s.grade != null ? `<div class="feedback-box"><div class="feedback-box__grade">${s.grade}<small>/10</small></div><div><b>Feedback da teacher</b><p>${esc(s.feedback || "Bom trabalho!")}</p></div></div>`
+              : `<div class="info-box">⏳ Aguardando correção da teacher.</div>`}`
+          : `
+            <form class="form" data-form="submit" data-id="${a.id}">
+              <label class="field"><span>Sua resposta</span><textarea name="answer" rows="6" placeholder="Write your answer here... ✨" required></textarea></label>
+              <div class="form__actions"><button type="button" class="btn btn--ghost" data-action="close-modal">Depois</button><button class="btn">${icon("send")} Entregar atividade</button></div>
+            </form>`}
+        </div>`);
+    },
+    "reset-demo"() {
+      if (!confirm("Restaurar todos os dados de exemplo? As alterações feitas serão perdidas.")) return;
+      const keep = session.userId;
+      db = seed();
+      persist();
+      session = { userId: keep };
+      saveSession();
+      render();
+      FX.toast("Dados de exemplo restaurados ✨");
+    },
+  };
+
+  /* ---------------- forms ---------------- */
+  const forms = {
+    login(f, data) {
+      const u = db.users.find((x) => x.email.toLowerCase() === String(data.email).toLowerCase());
+      if (!u) return FX.toast("E-mail não encontrado na demo. Use um dos perfis acima 😉");
+      if (!u.active) return FX.toast("Este acesso está desativado pelo administrador.");
+      actions.login({ dataset: { id: u.id } });
+    },
+    class(f, data) {
+      const id = f.dataset.id;
+      const payload = { name: data.name.trim(), level: data.level, year: +data.year, schedule: data.schedule.trim(), description: data.description.trim() };
+      if (id) {
+        Object.assign(cls(id), payload);
+        log(`editou a turma “${payload.name}”`);
+        FX.toast("Turma atualizada ✨");
+      } else {
+        const c = { id: uid("c"), createdAt: Date.now(), ...payload };
+        db.classes.push(c);
+        log(`criou a turma “${c.name}” (${c.year})`);
+        FX.toast(`Turma “${c.name}” criada! 🎉`);
+      }
+      closeModal();
+      commit();
+    },
+    activity(f, data) {
+      const [y, mo, d] = data.due.split("-").map(Number);
+      const a = {
+        id: uid("a"), classId: data.classId, title: data.title.trim(), type: data.type,
+        due: new Date(y, mo - 1, d, 23, 59).getTime(), points: +data.points || 10,
+        description: data.description.trim(), createdAt: Date.now(), submissions: [],
+      };
+      db.activities.push(a);
+      log(`criou a atividade “${a.title}”`);
+      closeModal();
+      commit();
+      FX.toast("Atividade publicada! Os alunos já podem ver ✨");
+    },
+    post(f, data) {
+      const p = {
+        id: uid("p"), authorId: me().id, classId: data.classId || null, pinned: !!data.pinned,
+        body: data.body.trim(), createdAt: Date.now(), reactions: Object.fromEntries(REACTIONS.map((r) => [r, []])), comments: [],
+      };
+      db.posts.push(p);
+      const c = cls(p.classId);
+      log(`publicou um aviso ${c ? "em " + c.name : "no canal geral"}`);
+      closeModal();
+      ui.feed = "all";
+      commit();
+      FX.toast("Aviso publicado 📢");
+    },
+    comment(f, data) {
+      const p = db.posts.find((x) => x.id === f.dataset.id);
+      p.comments.push({ id: uid("cm"), authorId: me().id, body: data.body.trim(), at: Date.now() });
+      commit();
+      const input = root.querySelector(`[data-form="comment"][data-id="${p.id}"] input`);
+      input && input.focus();
+    },
+    grade(f, data) {
+      const a = activity(f.dataset.id);
+      const s = a.submissions.find((x) => x.studentId === f.dataset.user);
+      const isFirst = s.grade == null;
+      s.grade = Math.max(0, Math.min(10, +data.grade));
+      s.feedback = data.feedback.trim();
+      const st = user(s.studentId);
+      if (isFirst) st.xp += Math.round(s.grade * 5);
+      log(`corrigiu a entrega de ${st.name} em “${a.title}” (nota ${s.grade})`);
+      commit();
+      FX.toast(`Nota ${s.grade} enviada para ${first(st.name)} ✅`);
+    },
+    submit(f, data) {
+      const m = me();
+      const a = activity(f.dataset.id);
+      a.submissions.push({ studentId: m.id, at: Date.now(), answer: data.answer.trim(), grade: null, feedback: "" });
+      m.xp += a.points * 5;
+      log(`entregou “${a.title}”`);
+      closeModal();
+      commit();
+      FX.confetti(90);
+      FX.toast(`Entregue! +${a.points * 5} XP 🎉`);
+    },
+    student(f, data) {
+      const role = data.role || "student";
+      if (db.users.some((u) => u.email.toLowerCase() === data.email.toLowerCase())) return FX.toast("Já existe um usuário com esse e-mail.");
+      const u = {
+        id: uid("u"), name: data.name.trim(), email: data.email.trim(), role, active: true,
+        classId: role === "student" ? data.classId || null : undefined, xp: 0, streak: 0,
+        color: ["#f7a8b8", "#ffd97a", "#ef4550", "#fdd8e0"][db.users.length % 4], joinedAt: Date.now(),
+      };
+      db.users.push(u);
+      log(`cadastrou ${role === "student" ? "o(a) aluno(a)" : "o usuário"} ${u.name}`);
+      closeModal();
+      commit();
+      FX.toast(`${first(u.name)} cadastrado(a)! ✨`);
+    },
+    enroll(f, data) {
+      const u = user(data.userId);
+      u.classId = f.dataset.class;
+      log(`adicionou ${u.name} à turma “${cls(u.classId).name}”`);
+      closeModal();
+      commit();
+      FX.toast(`${first(u.name)} entrou na turma! 👋`);
+    },
+    settings(f, data) {
+      db.settings.schoolName = data.schoolName.trim();
+      db.settings.whatsapp = data.whatsapp.trim();
+      db.settings.allowComments = !!data.allowComments;
+      log("atualizou as configurações da plataforma");
+      commit();
+      FX.toast("Configurações salvas ✨");
+    },
+  };
+
+  /* ---------------- events ---------------- */
+  document.addEventListener("click", (e) => {
+    const act = e.target.closest("[data-action]");
+    if (act && actions[act.dataset.action]) {
+      e.preventDefault();
+      actions[act.dataset.action](act, e);
+      return;
+    }
+    const link = e.target.closest("[data-href]");
+    if (link && !e.target.closest("a, button, input, select, form")) {
+      location.hash = link.dataset.href;
+    }
+    if (e.target.closest(".side__link")) document.body.classList.remove("side-open");
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { closeModal(); document.body.classList.remove("side-open"); }
+    if (e.key === "Enter" && e.target.matches("[data-href], [data-action][tabindex]")) e.target.click();
+  });
+
+  document.addEventListener("submit", (e) => {
+    const f = e.target.closest("[data-form]");
+    if (!f) return;
+    e.preventDefault();
+    const fd = new FormData(f);
+    const data = Object.fromEntries(fd.entries());
+    forms[f.dataset.form] && forms[f.dataset.form](f, data);
+  });
+
+  document.addEventListener("change", (e) => {
+    const el = e.target.closest("[data-change]");
+    if (!el) return;
+    if (el.dataset.change === "move-student") {
+      const u = user(el.dataset.user);
+      u.classId = el.value || null;
+      const c = cls(u.classId);
+      log(c ? `moveu ${u.name} para “${c.name}”` : `removeu ${u.name} da turma`);
+      commit();
+      FX.toast(c ? `${first(u.name)} agora está em ${c.name} ✨` : `${first(u.name)} ficou sem turma.`);
+    }
+  });
+
+  let searchTimer;
+  document.addEventListener("input", (e) => {
+    const el = e.target.closest("[data-input]");
+    if (!el) return;
+    ui[el.dataset.input] = el.value;
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      const pos = el.selectionStart;
+      render();
+      const again = root.querySelector(`[data-input="${el.dataset.input}"]`);
+      if (again) { again.focus(); again.setSelectionRange(pos, pos); }
+    }, 180);
+  });
+
+  window.addEventListener("hashchange", render);
+  window.addEventListener("storage", (e) => { if (e.key === STORE) { db = load(); render(); } });
+
+  FX.initCursor({ sparkles: false });
+  render();
+})();
