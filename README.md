@@ -15,7 +15,7 @@ python3 -m http.server 8000
 
 - `index.html` — landing page
   - Cursor customizado com rastro de estrelas, botões magnéticos, cards com tilt 3D
-  - Barra de progresso, parallax, marquee que acelera com o scroll, texto que acende palavra a palavra, seção "Método" com scroll horizontal
+  - Barra de progresso, parallax, texto que acende palavra a palavra, seção "Método" com scroll horizontal
   - **Teste de nível**: 10 perguntas → Básico, Intermediário ou Avançado (abre também por `index.html#teste`)
 - `plataforma.html` — sistema de ensino, com login demo de 3 perfis:
   - **Admin**: visão geral, engajamento por turma, usuários (ativar/desativar, "ver como"), turmas, logs, configurações, restaurar dados
