@@ -15,12 +15,15 @@ python3 -m http.server 8000
 
 - `index.html` — landing page
   - Cursor customizado com rastro de estrelas, botões magnéticos, cards com tilt 3D
-  - Barra de progresso, parallax, marquee que acelera com o scroll, texto que acende palavra a palavra, seção "Método" com scroll horizontal
+  - Barra de progresso, parallax, texto que acende palavra a palavra, seção "Método" com scroll horizontal
   - **Teste de nível**: 10 perguntas → Básico, Intermediário ou Avançado (abre também por `index.html#teste`)
 - `plataforma.html` — sistema de ensino, com login demo de 3 perfis:
   - **Admin**: visão geral, engajamento por turma, usuários (ativar/desativar, "ver como"), turmas, logs, configurações, restaurar dados
-  - **Professora**: turmas por nível e ano, atividades com prazo e correção (nota + feedback), mural com canal geral ou por turma (fixar, reações, comentários), alunos
-  - **Aluno**: atividades pendentes/entregues/corrigidas, entrega com XP, mural, ranking da turma, progresso e conquistas (mostra o resultado do teste de nível do site)
+  - **Professora**: turmas por nível e ano, atividades com prazo, anexos (PDF, Word, foto, vídeo, áudio, link) e formato de resposta pedido, correção (nota + feedback), mural com canal geral ou por turma (fixar, reações, comentários), alunos
+  - **Aluno**: atividades pendentes/entregues/corrigidas, entrega com texto, arquivos e **áudio gravado no navegador**, XP, mural, ranking da turma, progresso e conquistas (mostra o resultado do teste de nível do site)
+
+Arquivos anexados ficam no IndexedDB do navegador (demo). Em produção, isso vira upload para um storage (S3, Supabase, etc.).
+A gravação de áudio precisa de HTTPS (GitHub Pages ok) ou `localhost`.
 
 ## Estrutura
 
@@ -36,4 +39,4 @@ assets/js/quiz.js        teste de nível
 assets/js/app.js         plataforma (dados de exemplo + views)
 ```
 
-Preços, depoimentos e números da landing são ilustrativos.
+Planos e método vêm dos destaques do Instagram. Depoimentos e números da landing são ilustrativos.
