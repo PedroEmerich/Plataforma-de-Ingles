@@ -162,6 +162,38 @@
     })
   );
 
+  /* ---------- Footer: giant word reacts to the cursor ---------- */
+  const word = document.querySelector("[data-word]");
+  if (word) {
+    let i = 0;
+    word.innerHTML = [...word.textContent].map((c) => (c === " " ? '<span class="ch sp"> </span>' : `<span class="ch" style="--i:${i++}">${c}</span>`)).join("");
+    const chars = [...word.querySelectorAll(".ch:not(.sp)")];
+    new IntersectionObserver((es, o) => {
+      if (!es[0].isIntersecting) return;
+      word.classList.add("is-in");
+      setTimeout(() => word.classList.add("is-live"), 1400);
+      o.disconnect();
+    }, { threshold: 0.3 }).observe(word);
+    if (finePointer && !reduceMotion) {
+      let mx = -9999, my = -9999, raf = 0;
+      const tick = () => {
+        raf = 0;
+        chars.forEach((ch) => {
+          const r = ch.getBoundingClientRect();
+          const dx = mx - (r.left + r.width / 2), dy = my - (r.top + r.height / 2);
+          const f = Math.max(0, 1 - Math.hypot(dx, dy) / 260);
+          ch.style.setProperty("--y", `${-f * 38}px`);
+          ch.style.setProperty("--r", `${(dx > 0 ? -1 : 1) * f * 10}deg`);
+          ch.classList.toggle("is-hot", f > 0.45);
+        });
+      };
+      const stage = word.parentElement;
+      stage.addEventListener("mousemove", (e) => { mx = e.clientX; my = e.clientY; raf ||= requestAnimationFrame(tick); });
+      stage.addEventListener("mouseleave", () => { mx = my = -9999; raf ||= requestAnimationFrame(tick); });
+    }
+  }
+  document.querySelector("[data-to-top]")?.addEventListener("click", () => window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" }));
+
   /* ---------- FAQ: only one open ---------- */
   document.querySelectorAll(".faq details").forEach((d) =>
     d.addEventListener("toggle", () => {
