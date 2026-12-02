@@ -22,6 +22,9 @@ python3 -m http.server 8000
   - **Professora**: turmas por nível e ano, atividades com prazo, anexos (PDF, Word, foto, vídeo, áudio, link) e formato de resposta pedido, correção (nota + feedback), mural com canal geral ou por turma (fixar, reações, comentários), alunos
   - **Aluno**: atividades pendentes/entregues/corrigidas, entrega com texto, arquivos e **áudio gravado no navegador**, XP, mural, ranking da turma, progresso e conquistas (mostra o resultado do teste de nível do site)
 
+- **Todos os perfis**: página *Meu perfil* (clique no seu nome no menu): foto por upload ou câmera, dados pessoais, tema claro/escuro/automático, tamanho do texto, animações, notificações e troca de senha
+- **Primeiro acesso**: a professora cadastra o e-mail do aluno; no login o aluno clica em "Primeiro acesso" (card gira), cria a senha e confirma um código de 6 dígitos. Teste com `sofia.ribeiro@email.com`. Senha dos outros perfis: `demo1234`
+
 Arquivos anexados ficam no IndexedDB do navegador (demo). Em produção, isso vira upload para um storage (S3, Supabase, etc.).
 A gravação de áudio precisa de HTTPS (GitHub Pages ok) ou `localhost`.
 

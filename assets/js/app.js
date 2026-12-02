@@ -5,7 +5,7 @@
 (function () {
   "use strict";
 
-  const STORE = "hyd-demo-v2";
+  const STORE = "hyd-demo-v3";
   const SESSION = "hyd-session";
   const DAY = 864e5;
   const root = document.getElementById("app");
@@ -39,6 +39,13 @@
   const YEARS = [2026, 2027, 2028];
 
   const ICONS = {
+    image: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>',
+    camera: '<path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/>',
+    mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+    lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+    bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4"/>',
+    palette: '<circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.2"/><circle cx="12" cy="7.5" r="1.2"/><circle cx="16" cy="10" r="1.2"/><path d="M12 21a3 3 0 0 1 0-6h2a3 3 0 0 0 3-3"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
     home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
     users: '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M16 4a4 4 0 0 1 0 8M22 21c0-3-2-5-4-5.5"/>',
     layers: '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',
@@ -320,14 +327,15 @@
     ];
 
     activities.forEach((a) => { a.attachments ||= []; a.response ||= ["texto"]; });
-    return { v: 2, users, classes, activities, posts, logs, settings: { schoolName: "English with Rafaella", whatsapp: "(11) 99999-0000", allowComments: true } };
+    users.forEach((u) => { u.password = u.id === "s-sofia" ? null : "demo1234"; u.prefs = {}; });
+    return { v: 3, users, classes, activities, posts, logs, settings: { schoolName: "English with Rafaella", whatsapp: "(11) 99999-0000", allowComments: true } };
   }
 
   let db = load();
   function load() {
     try {
       const d = JSON.parse(localStorage.getItem(STORE));
-      if (d && d.v === 2) return d;
+      if (d && d.v === 3) return d;
     } catch (e) {}
     const s = seed();
     persist(s);
@@ -355,7 +363,7 @@
   const ui = { year: "all", level: "all", actClass: "all", actTab: "pending", feed: "all", role: "all", q: "" };
 
   /* ---------------- components ---------------- */
-  const avatar = (u, size = "") => `<span class="av ${size}" style="--c:${u.color}" title="${esc(u.name)}">${esc(initials(u.name))}</span>`;
+  const avatar = (u, size = "") => `<span class="av ${size} ${u.photo ? "av--photo" : ""}" style="--c:${u.color}" title="${esc(u.name)}">${u.photo ? `<img src="${esc(u.photo)}" alt="" />` : esc(initials(u.name))}</span>`;
   const levelTag = (lv) => `<span class="lvl lvl--${lv}">${LEVELS[lv].label} <small>${LEVELS[lv].cefr}</small></span>`;
   const typeTag = (t) => `<span class="tag">${TYPES[t].emoji} ${TYPES[t].label}</span>`;
   const empty = (txt, emoji = "✨") => `<div class="empty"><span>${emoji}</span><p>${txt}</p></div>`;
@@ -374,6 +382,7 @@
     <div class="chips" role="tablist">
       ${options.map(([v, l]) => `<button class="chip ${String(ui[key]) === String(v) ? "is-on" : ""}" data-action="filter" data-key="${key}" data-value="${v}">${l}</button>`).join("")}
     </div>`;
+  const accessTag = (u) => (u.password ? '<span class="status status--done">Ativo</span>' : '<span class="status status--review" title="Ainda não criou a senha">Aguardando 1º acesso</span>');
   const backLink = (href, label) => `<a href="${href}" class="back">${icon("back")} ${label}</a>`;
 
   function classCard(c) {
@@ -488,6 +497,109 @@
       </form>` : ""}
       ${filters.length ? chips("feed", filters) : ""}
       <div class="feed">${sorted.length ? sorted.map((p) => postCard(p, viewer)).join("") : empty("Nenhum aviso por aqui ainda.", "📭")}</div>`;
+  }
+
+  function muralAside(all, classes) {
+    const pinned = all.filter((p) => p.pinned).sort((a, b) => b.createdAt - a.createdAt);
+    const recent = [...all].sort((a, b) => b.createdAt - a.createdAt).slice(0, 4);
+    const comments = all.reduce((n, p) => n + p.comments.length, 0);
+    const reacts = all.reduce((n, p) => n + Object.values(p.reactions).reduce((k, l) => k + l.length, 0), 0);
+    return `
+      <aside class="with-aside__side">
+        <section class="card">
+          <div class="card__head"><h3>📌 Fixados</h3></div>
+          ${pinned.length ? `<ul class="aside-list">${pinned.map((p) => `<li><b>${esc(user(p.authorId).name)}</b><p>${esc(p.body.slice(0, 90))}${p.body.length > 90 ? "…" : ""}</p></li>`).join("")}</ul>` : '<p class="muted small">Nenhum aviso fixado.</p>'}
+        </section>
+        <section class="card">
+          <div class="card__head"><h3>Canais</h3></div>
+          <ul class="aside-list aside-list--rows">
+            <li><span>📢 Canal geral</span><b>${all.filter((p) => !p.classId).length}</b></li>
+            ${classes.map((c) => `<li><span>${esc(c.name)} <small class="muted">${c.year}</small></span><b>${all.filter((p) => p.classId === c.id).length}</b></li>`).join("")}
+          </ul>
+        </section>
+        <section class="card aside-stats">
+          <div><strong>${all.length}</strong><span>avisos</span></div>
+          <div><strong>${comments}</strong><span>comentários</span></div>
+          <div><strong>${reacts}</strong><span>reações</span></div>
+        </section>
+        <section class="card">
+          <div class="card__head"><h3>Atividade recente</h3></div>
+          <ul class="aside-list">${recent.map((p) => `<li class="aside-row">${avatar(user(p.authorId), "av--xs")}<span><b>${esc(first(user(p.authorId).name))}</b> postou <span class="muted">${rel(p.createdAt)}</span></span></li>`).join("")}</ul>
+        </section>
+      </aside>`;
+  }
+
+  /* ==========================================================
+     PROFILE (all roles)
+     ========================================================== */
+  function profileView(m) {
+    const c = cls(m.classId);
+    const p = m.prefs || {};
+    const seg = (key, opts, def) => `<div class="seg" role="radiogroup">${opts.map(([v, l]) => `<button type="button" role="radio" aria-checked="${(p[key] || def) === v}" class="seg__btn ${(p[key] || def) === v ? "is-on" : ""}" data-action="pref" data-key="${key}" data-value="${v}">${l}</button>`).join("")}</div>`;
+    const toggle = (key, label, desc, def = true) => {
+      const on = p[key] ?? def;
+      return `<div class="pref-row"><div><b>${label}</b><small>${desc}</small></div><button type="button" class="switch ${on ? "is-on" : ""}" data-action="pref-toggle" data-key="${key}" aria-pressed="${on}" aria-label="${label}"><i></i></button></div>`;
+    };
+    const goals = ["Viagem", "Trabalho", "Intercâmbio", "Escola / provas", "Séries e música", "Por diversão"];
+    return `
+      ${pageHead("Meu perfil", "Sua foto, seus dados e suas preferências.")}
+      <section class="profile-hero">
+        <div class="profile-photo">
+          ${avatar(m, "av--xl")}
+          <div class="profile-photo__actions">
+            <label class="btn btn--butter btn--sm">${icon("image")} Enviar foto<input type="file" accept="image/*" data-photo-input hidden /></label>
+            <button class="btn btn--white btn--sm" data-action="camera">${icon("camera")} Tirar foto</button>
+            ${m.photo ? `<button class="btn btn--ghost btn--sm profile-remove" data-action="remove-photo">${icon("trash")} Remover</button>` : ""}
+          </div>
+        </div>
+        <div class="profile-info">
+          <div class="profile-info__tags"><span class="role-badge role-badge--${m.role}">${ROLE_LABEL[m.role]}</span>${c ? levelTag(c.level) + `<span class="year">${esc(c.name)} · ${c.year}</span>` : ""}</div>
+          <h2>${esc(m.name)}</h2>
+          <ul class="profile-meta">
+            <li>${icon("mail")} ${esc(m.email)}</li>
+            <li>${icon("calendar")} Na plataforma desde ${fmtDate(m.joinedAt)}</li>
+            ${m.role === "student" ? `<li>🔥 ${m.streak || 0} dias seguidos · ${m.xp} XP</li>` : ""}
+          </ul>
+        </div>
+      </section>
+      <div class="profile-grid">
+        <form class="card form" data-form="profile">
+          <div class="card__head"><h3>${icon("user")} Dados pessoais</h3></div>
+          <label class="field"><span>Nome completo</span><input name="name" value="${esc(m.name)}" required maxlength="80" /></label>
+          <label class="field"><span>E-mail de acesso</span><input value="${esc(m.email)}" disabled /><small class="muted">${m.role === "student" ? "Definido pela professora no cadastro." : "Usado para entrar na plataforma."}</small></label>
+          <div class="form__row">
+            <label class="field"><span>WhatsApp</span><input name="phone" value="${esc(m.phone || "")}" placeholder="(00) 00000-0000" inputmode="tel" /></label>
+            <label class="field"><span>Data de nascimento</span><input type="date" name="birth" value="${esc(m.birth || "")}" /></label>
+          </div>
+          ${m.role === "student" ? `<label class="field"><span>Meu objetivo com o inglês</span><select name="goal"><option value="">Escolha...</option>${goals.map((g) => `<option ${m.goal === g ? "selected" : ""}>${g}</option>`).join("")}</select></label>` : ""}
+          <label class="field"><span>Sobre mim</span><textarea name="bio" rows="3" maxlength="300" placeholder="${m.role === "student" ? "Conte um pouco sobre você... (em inglês, se quiser praticar! 😉)" : "Uma frase sobre você"}">${esc(m.bio || "")}</textarea></label>
+          <div class="form__actions"><button class="btn btn--sm">Salvar dados</button></div>
+        </form>
+        <div class="profile-col">
+          <section class="card">
+            <div class="card__head"><h3>${icon("palette")} Aparência</h3></div>
+            <div class="pref-block"><b>Tema</b>${seg("theme", [["light", "☀️ Claro"], ["dark", "🌙 Escuro"], ["auto", "💻 Automático"]], "light")}</div>
+            <div class="pref-block"><b>Tamanho do texto</b>${seg("size", [["normal", "Normal"], ["lg", "Grande"]], "normal")}</div>
+            ${toggle("motion", "Animações", "Efeitos de movimento e confete", true)}
+          </section>
+          <section class="card">
+            <div class="card__head"><h3>${icon("bell")} Notificações</h3></div>
+            ${m.role === "student" ? toggle("nDue", "Lembrete de prazos", "Aviso por e-mail 1 dia antes da entrega") + toggle("nGrade", "Correções", "Quando a teacher corrigir uma atividade") : toggle("nSub", "Novas entregas", "Quando um aluno entregar uma atividade")}
+            ${toggle("nPost", "Avisos do mural", "Novos avisos no canal geral e da turma")}
+            ${toggle("nWeekly", "Resumo semanal", "Um e-mail com o resumo da semana", false)}
+          </section>
+        </div>
+        <form class="card form" data-form="password">
+          <div class="card__head"><h3>${icon("lock")} Segurança</h3></div>
+          <label class="field"><span>Senha atual</span><input type="password" name="current" autocomplete="current-password" required /></label>
+          <div class="form__row">
+            <label class="field"><span>Nova senha</span><input type="password" name="next" minlength="8" autocomplete="new-password" required /></label>
+            <label class="field"><span>Confirmar nova senha</span><input type="password" name="confirm" minlength="8" autocomplete="new-password" required /></label>
+          </div>
+          <small class="muted">Mínimo de 8 caracteres.</small>
+          <div class="form__actions"><button type="button" class="btn btn--ghost btn--sm" data-action="logout">${icon("logout")} Sair da conta</button><button class="btn btn--sm">Alterar senha</button></div>
+        </form>
+      </div>`;
   }
 
   /* ==========================================================
@@ -671,7 +783,10 @@
     else if (ui.feed !== "all") posts = posts.filter((p) => p.classId === ui.feed);
     return `
       ${pageHead("Mural de avisos", "Comunique-se com todos os alunos ou com uma turma específica.")}
-      ${feedView(m, posts, { composer: true, filters: [["all", "Tudo"], ["general", "📢 Canal geral"], ...db.classes.map((c) => [c.id, c.name])] })}`;
+      <div class="with-aside">
+        <div class="with-aside__main">${feedView(m, posts, { composer: true, filters: [["all", "Tudo"], ["general", "📢 Canal geral"], ...db.classes.map((c) => [c.id, c.name])] })}</div>
+        ${muralAside(db.posts, db.classes)}
+      </div>`;
   };
 
   T.alunos = (m) => {
@@ -683,7 +798,7 @@
       <div class="card card--flush">
         <div class="table-wrap">
           <table class="table">
-            <thead><tr><th>Aluno</th><th>Turma</th><th>XP</th><th>Sequência</th><th>Entregas</th></tr></thead>
+            <thead><tr><th>Aluno</th><th>Turma</th><th>Acesso</th><th>XP</th><th>Sequência</th><th>Entregas</th></tr></thead>
             <tbody>
               ${list.map((u) => {
                 const delivered = db.activities.filter((a) => a.submissions.some((s) => s.studentId === u.id)).length;
@@ -694,6 +809,7 @@
                     <option value="">— Sem turma —</option>
                     ${db.classes.map((c) => `<option value="${c.id}" ${u.classId === c.id ? "selected" : ""}>${esc(c.name)} · ${c.year}</option>`).join("")}
                   </select></td>
+                  <td>${accessTag(u)}</td>
                   <td><b>${u.xp}</b></td>
                   <td>${u.streak ? `🔥 ${u.streak} dias` : '<span class="muted">—</span>'}</td>
                   <td>${delivered}/${total}</td>
@@ -801,7 +917,10 @@
     const c = cls(m.classId);
     return `
       ${pageHead("Mural", "Avisos da escola e da sua turma.")}
-      ${feedView(m, posts, { filters: [["all", "Tudo"], ["general", "📢 Canal geral"], ...(c ? [["class", c.name]] : [])] })}`;
+      <div class="with-aside">
+        <div class="with-aside__main">${feedView(m, posts, { filters: [["all", "Tudo"], ["general", "📢 Canal geral"], ...(c ? [["class", c.name]] : [])] })}</div>
+        ${muralAside(db.posts.filter((p) => !p.classId || p.classId === m.classId), c ? [c] : [])}
+      </div>`;
   };
 
   S.turma = (m) => {
@@ -946,13 +1065,14 @@
       <div class="card card--flush">
         <div class="table-wrap">
           <table class="table">
-            <thead><tr><th>Usuário</th><th>Perfil</th><th>Turma</th><th>Desde</th><th>Status</th><th></th></tr></thead>
+            <thead><tr><th>Usuário</th><th>Perfil</th><th>Turma</th><th>Acesso</th><th>Desde</th><th>Status</th><th></th></tr></thead>
             <tbody>${list.map((u) => {
               const c = cls(u.classId);
               return `<tr class="${u.active ? "" : "is-off"}">
                 <td><div class="cell-user">${avatar(u, "av--sm")}<div><b>${esc(u.name)}</b><small>${esc(u.email)}</small></div></div></td>
                 <td><span class="role-badge role-badge--${u.role}">${ROLE_LABEL[u.role]}</span></td>
                 <td>${c ? `${esc(c.name)} · ${c.year}` : '<span class="muted">—</span>'}</td>
+                <td>${accessTag(u)}</td>
                 <td class="muted">${fmtDate(u.joinedAt)}</td>
                 <td>${u.role === "admin" ? '<span class="muted small">—</span>' : `<button class="switch ${u.active ? "is-on" : ""}" data-action="toggle-user" data-id="${u.id}" aria-label="Ativar/desativar"><i></i></button>`}</td>
                 <td>${u.role !== "admin" ? `<button class="btn btn--white btn--sm" data-action="view-as" data-id="${u.id}">${icon("eye")} Ver como</button>` : ""}</td>
@@ -1006,7 +1126,9 @@
     student: [["inicio", "Início", "home"], ["atividades", "Atividades", "clipboard"], ["mural", "Mural", "megaphone"], ["turma", "Minha turma", "users"], ["progresso", "Progresso", "trophy"]],
     admin: [["inicio", "Visão geral", "chart"], ["usuarios", "Usuários", "users"], ["turmas", "Turmas", "layers"], ["mural", "Mural", "megaphone"], ["logs", "Logs", "log"], ["config", "Configurações", "settings"]],
   };
+  T.perfil = S.perfil = A.perfil = profileView;
   const VIEWS = { teacher: T, student: S, admin: A };
+  const pageLabel = (role, page) => (page === "perfil" ? "Meu perfil" : (NAV[role].find((n) => n[0] === page) || NAV[role][0])[1]);
   const PARENT = { turma: "turmas", atividade: "atividades" };
 
   /* ---------------- shell ---------------- */
@@ -1027,9 +1149,8 @@
           </nav>
           ${m.role === "student" ? (() => { const lv = xpLevel(m.xp); return `<div class="side__promo"><b>Nível ${lv.lvl}</b><div class="xp__bar"><i style="--w:${lv.pct}%"></i></div><small>${m.xp} XP · 🔥 ${m.streak || 0} dias</small></div>`; })()
             : m.role === "teacher" ? `<div class="side__promo side__promo--tip"><b>Dica ✨</b><small>Fixe avisos importantes no mural para eles aparecerem no topo para os alunos.</small></div>` : ""}
-          <div class="side__user">
-            ${avatar(m)}
-            <div><b>${esc(m.name)}</b><small>${ROLE_LABEL[m.role]}</small></div>
+          <div class="side__user ${page === "perfil" ? "is-on" : ""}">
+            <a href="#/perfil" class="side__me" title="Meu perfil">${avatar(m)}<div><b>${esc(m.name)}</b><small>${ROLE_LABEL[m.role]} · ver perfil</small></div></a>
             <button class="icon-btn" data-action="logout" title="Sair">${icon("logout")}</button>
           </div>
         </aside>
@@ -1038,11 +1159,11 @@
           ${viewing ? `<div class="viewas">${icon("eye")} Você está vendo a plataforma como <b>${esc(m.name)}</b> (${ROLE_LABEL[m.role]}) <button class="btn btn--sm btn--butter" data-action="exit-view-as">Voltar ao admin</button></div>` : ""}
           <header class="top">
             <button class="icon-btn top__burger" data-action="open-side" aria-label="Menu">${icon("menu")}</button>
-            <div class="top__crumbs"><span class="muted">${ROLE_LABEL[m.role]}</span> / <b>${(nav.find((n) => n[0] === active) || nav[0])[1]}</b></div>
+            <div class="top__crumbs"><span class="muted">${ROLE_LABEL[m.role]}</span> / <b>${pageLabel(m.role, active)}</b></div>
             <div class="top__right">
               <a href="index.html" class="top__link">${icon("globe")}<span>Ver site</span></a>
               <button class="top__link" data-action="logout">${icon("swap")}<span>Trocar perfil</span></button>
-              ${avatar(m, "av--sm")}
+              <a href="#/perfil" class="top__me" title="Meu perfil">${avatar(m, "av--sm")}</a>
             </div>
           </header>
           <div class="content">${content}</div>
@@ -1051,6 +1172,41 @@
   }
 
   /* ---------------- login ---------------- */
+  let otp = null; // { mode, email, code, password, expires }
+  const maskEmail = (e) => e.replace(/^(.{2}).*(@.*)$/, (_, a, b) => a + "•••" + b);
+  function backFace(mode, step, email = "") {
+    const isReset = mode === "reset";
+    if (step === 2) return `
+      <span class="demo-pill demo-pill--pink">${icon("mail")} Verificação</span>
+      <h2>Confira seu e-mail</h2>
+      <p class="muted">Enviamos um código de 6 dígitos para <b>${esc(maskEmail(otp.email))}</b>. Ele vale por 10 minutos.</p>
+      <form class="form" data-form="verify-code">
+        <label class="field"><span>Código</span><input name="code" class="code-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="••••••" required /></label>
+        <div class="demo-hint">🧪 <b>Demo:</b> no sistema real o código chega no e-mail. Aqui ele é <b>${otp.code}</b>.</div>
+        <button class="btn" style="width:100%">${isReset ? "Redefinir senha" : "Confirmar e entrar"}</button>
+      </form>
+      <div class="login__links"><button type="button" class="link-btn" data-action="resend-code">Reenviar código</button><button type="button" class="link-btn" data-action="flip-front">${icon("back")} Voltar ao login</button></div>`;
+    return `
+      <span class="demo-pill demo-pill--pink">${isReset ? "🔑 Recuperar acesso" : "👋 Primeiro acesso"}</span>
+      <h2>${isReset ? "Redefinir senha" : "Crie sua senha"}</h2>
+      <p class="muted">${isReset ? "Informe seu e-mail e escolha uma nova senha. Vamos confirmar que o e-mail é seu." : "Use o e-mail que a professora cadastrou. Depois é só confirmar o código que enviamos pra você."}</p>
+      <form class="form" data-form="first-access" data-mode="${mode}">
+        <label class="field"><span>E-mail</span><input type="email" name="email" value="${esc(email)}" placeholder="voce@email.com" autocomplete="email" required /></label>
+        <label class="field"><span>${isReset ? "Nova senha" : "Senha"}</span><input type="password" name="password" minlength="8" autocomplete="new-password" required /></label>
+        <label class="field"><span>Confirmar senha</span><input type="password" name="confirm" minlength="8" autocomplete="new-password" required /></label>
+        <small class="muted">Mínimo de 8 caracteres.</small>
+        <button class="btn" style="width:100%">Continuar →</button>
+      </form>
+      ${!isReset ? '<div class="demo-hint">🧪 <b>Demo:</b> teste com <b>sofia.ribeiro@email.com</b> (aluna cadastrada que ainda não criou senha).</div>' : ""}
+      <div class="login__links"><button type="button" class="link-btn" data-action="flip-front">${icon("back")} Já tenho senha</button></div>`;
+  }
+  function flipTo(mode, step, email) {
+    const back = root.querySelector(".flip__back");
+    if (!back) return;
+    back.innerHTML = backFace(mode, step, email);
+    root.querySelector(".flip").classList.add("is-flipped");
+    setTimeout(() => { const i = back.querySelector("input:not([value]), input[value=''], .code-input") || back.querySelector("input"); i && i.focus(); }, 500);
+  }
   function renderLogin() {
     const roles = [
       ["u-admin", "Administrador", "Monitore tudo: usuários, turmas, logs e engajamento.", "admin", "chart"],
@@ -1068,24 +1224,33 @@
           <svg class="login__star login__star--2" viewBox="-10 -10 20 20"><path d="${FX.starPath}"/></svg>
         </section>
         <section class="login__panel">
-          <div class="login__box">
-            <span class="demo-pill">✦ Modo demonstração</span>
-            <h2>Entrar como</h2>
-            <p class="muted">Escolha um perfil para explorar a plataforma.</p>
-            <div class="role-cards">
-              ${roles.map(([id, title, desc, r, ic], i) => `
-                <button class="role-card role-card--${r}" data-action="login" data-id="${id}" style="--i:${i}">
-                  <span class="role-card__ic">${icon(ic)}</span>
-                  <span class="role-card__txt"><b>${title}</b><small>${desc}</small></span>
-                  <span class="role-card__go">→</span>
-                </button>`).join("")}
+          <div class="flip">
+            <div class="flip__inner">
+              <div class="flip__face flip__front login__box">
+                <span class="demo-pill">✦ Modo demonstração</span>
+                <h2>Entrar como</h2>
+                <p class="muted">Escolha um perfil para explorar a plataforma.</p>
+                <div class="role-cards">
+                  ${roles.map(([id, title, desc, r, ic], i) => `
+                    <button class="role-card role-card--${r}" data-action="login" data-id="${id}" style="--i:${i}">
+                      <span class="role-card__ic">${icon(ic)}</span>
+                      <span class="role-card__txt"><b>${title}</b><small>${desc}</small></span>
+                      <span class="role-card__go">→</span>
+                    </button>`).join("")}
+                </div>
+                <div class="divider"><span>ou entre com e-mail</span></div>
+                <form class="form" data-form="login">
+                  <label class="field"><span>E-mail</span><input type="email" name="email" placeholder="voce@email.com" value="lucas.mendes@email.com" autocomplete="email" required /></label>
+                  <label class="field"><span>Senha</span><input type="password" name="password" value="demo1234" autocomplete="current-password" required /></label>
+                  <button class="btn" style="width:100%">Entrar</button>
+                </form>
+                <div class="login__links">
+                  <button type="button" class="link-btn link-btn--strong" data-action="flip-first">✨ Primeiro acesso</button>
+                  <button type="button" class="link-btn" data-action="flip-reset">Esqueci minha senha</button>
+                </div>
+              </div>
+              <div class="flip__face flip__back login__box" aria-live="polite"></div>
             </div>
-            <div class="divider"><span>ou entre com e-mail</span></div>
-            <form class="form" data-form="login">
-              <label class="field"><span>E-mail</span><input type="email" name="email" placeholder="voce@email.com" value="lucas.mendes@email.com" required /></label>
-              <label class="field"><span>Senha</span><input type="password" name="password" value="demo1234" required /></label>
-              <button class="btn" style="width:100%">Entrar</button>
-            </form>
           </div>
         </section>
       </div>`;
@@ -1160,6 +1325,7 @@
   }
   function closeModal() {
     stopRecorder();
+    stopCam();
     pending = [];
     const m = modalRoot.querySelector(".modal");
     if (!m) return;
@@ -1184,10 +1350,54 @@
       </form>`;
   }
 
+  const darkMQ = window.matchMedia("(prefers-color-scheme: dark)");
+  function applyPrefs(m) {
+    const p = (m && m.prefs) || {};
+    const t = p.theme || "light";
+    const html = document.documentElement;
+    html.dataset.theme = t === "dark" || (t === "auto" && darkMQ.matches) ? "dark" : "light";
+    html.dataset.size = p.size || "normal";
+    html.dataset.motion = p.motion === false ? "off" : "on";
+  }
+  darkMQ.addEventListener?.("change", () => applyPrefs(me()));
+
+  /* ---------------- photo ---------------- */
+  let camStream = null;
+  function stopCam() {
+    camStream && camStream.getTracks().forEach((t) => t.stop());
+    camStream = null;
+  }
+  function toAvatar(src, w, h, mirror = false) {
+    const size = 320;
+    const cv = document.createElement("canvas");
+    cv.width = cv.height = size;
+    const ctx = cv.getContext("2d");
+    if (mirror) { ctx.translate(size, 0); ctx.scale(-1, 1); }
+    const s = Math.min(w, h);
+    ctx.drawImage(src, (w - s) / 2, (h - s) / 2, s, s, 0, 0, size, size);
+    return cv.toDataURL("image/jpeg", 0.85);
+  }
+  function setPhoto(data) {
+    const m = me();
+    m.photo = data;
+    log(data ? "atualizou a foto de perfil" : "removeu a foto de perfil");
+    commit();
+    FX.toast(data ? "Foto de perfil atualizada 📸" : "Foto removida");
+  }
+  async function photoFromFile(file) {
+    if (!file || !file.type.startsWith("image/")) return FX.toast("Escolha um arquivo de imagem 🖼️");
+    const img = new Image();
+    img.src = URL.createObjectURL(file);
+    try { await img.decode(); } catch (e) { return FX.toast("Não consegui abrir essa imagem 😕"); }
+    setPhoto(toAvatar(img, img.naturalWidth, img.naturalHeight));
+    URL.revokeObjectURL(img.src);
+  }
+
   /* ---------------- render ---------------- */
   let lastRoute = "";
   function render() {
     const m = me();
+    applyPrefs(m);
     if (!m) { renderLogin(); return; }
     const h = location.hash.replace(/^#\/?/, "") || "inicio";
     const [page, param] = h.split("/");
@@ -1205,7 +1415,7 @@
       window.scrollTo(0, 0);
       animateNumbers();
     }
-    document.title = `${(NAV[m.role].find((n) => n[0] === (PARENT[view] || view)) || [0, "Plataforma"])[1]} · How You Doing?`;
+    document.title = `${pageLabel(m.role, PARENT[view] || view)} · How You Doing?`;
   }
 
   function animateNumbers() {
@@ -1404,6 +1614,56 @@
             </form>`}
         </div>`);
     },
+    "flip-first"() { otp = null; flipTo("first", 1, ""); },
+    "flip-reset"() {
+      otp = null;
+      const email = root.querySelector('[data-form="login"] [name="email"]')?.value || "";
+      flipTo("reset", 1, email);
+    },
+    "flip-front"() { otp = null; root.querySelector(".flip")?.classList.remove("is-flipped"); },
+    "resend-code"() {
+      if (!otp) return;
+      otp.code = String(Math.floor(100000 + Math.random() * 900000));
+      otp.expires = Date.now() + 10 * 60000;
+      root.querySelector(".flip__back").innerHTML = backFace(otp.mode, 2);
+      FX.toast(`Novo código enviado ✉️ (demo: ${otp.code})`);
+    },
+    pref(el) {
+      const m = me();
+      m.prefs = { ...(m.prefs || {}), [el.dataset.key]: el.dataset.value };
+      commit();
+    },
+    "pref-toggle"(el) {
+      const m = me();
+      const p = (m.prefs ||= {});
+      p[el.dataset.key] = !el.classList.contains("is-on");
+      commit();
+      FX.toast("Preferência salva ✨");
+    },
+    "remove-photo"() { setPhoto(null); },
+    async camera() {
+      if (!navigator.mediaDevices?.getUserMedia) return FX.toast("Câmera indisponível neste navegador 😕");
+      openModal("Tirar foto", `
+        <div class="cam"><video autoplay playsinline muted data-cam></video><div class="cam__ring"></div><p class="cam__wait">Abrindo câmera...</p></div>
+        <div class="form__actions"><button type="button" class="btn btn--ghost" data-action="close-modal">Cancelar</button><button type="button" class="btn" data-action="snap">${icon("camera")} Capturar</button></div>`);
+      try {
+        camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 720 }, height: { ideal: 720 } }, audio: false });
+        const v = modalRoot.querySelector("[data-cam]");
+        if (!v) return stopCam();
+        v.srcObject = camStream;
+        modalRoot.querySelector(".cam__wait")?.remove();
+      } catch (e) {
+        closeModal();
+        FX.toast("Permita o acesso à câmera para tirar a foto 📷");
+      }
+    },
+    snap() {
+      const v = modalRoot.querySelector("[data-cam]");
+      if (!v || !v.videoWidth) return FX.toast("A câmera ainda está abrindo...");
+      const data = toAvatar(v, v.videoWidth, v.videoHeight, true);
+      closeModal();
+      setPhoto(data);
+    },
     "remove-pending"(el) {
       pending.splice(+el.dataset.i, 1);
       renderPending();
@@ -1463,10 +1723,62 @@
   /* ---------------- forms ---------------- */
   const forms = {
     login(f, data) {
-      const u = db.users.find((x) => x.email.toLowerCase() === String(data.email).toLowerCase());
-      if (!u) return FX.toast("E-mail não encontrado na demo. Use um dos perfis acima 😉");
+      const u = db.users.find((x) => x.email.toLowerCase() === String(data.email).trim().toLowerCase());
+      if (!u) return FX.toast("E-mail não encontrado. Fale com a professora 💬");
       if (!u.active) return FX.toast("Este acesso está desativado pelo administrador.");
+      if (!u.password) {
+        FX.toast("Você ainda não criou sua senha. Bora fazer o primeiro acesso! ✨");
+        return flipTo("first", 1, u.email);
+      }
+      if (u.password !== data.password) return FX.toast("Senha incorreta 🔒");
       actions.login({ dataset: { id: u.id } });
+    },
+    "first-access"(f, data) {
+      const mode = f.dataset.mode;
+      const email = data.email.trim().toLowerCase();
+      const u = db.users.find((x) => x.email.toLowerCase() === email);
+      if (!u) return FX.toast("Esse e-mail não foi cadastrado pela professora. Fale com ela 💬");
+      if (!u.active) return FX.toast("Este acesso está desativado pelo administrador.");
+      if (mode === "first" && u.password) return FX.toast("Essa conta já tem senha. Faça login ou use “Esqueci minha senha”.");
+      if (mode === "reset" && !u.password) { FX.toast("Essa conta ainda não tem senha — vamos para o primeiro acesso."); return flipTo("first", 1, u.email); }
+      if (data.password.length < 8) return FX.toast("A senha precisa ter pelo menos 8 caracteres.");
+      if (data.password !== data.confirm) return FX.toast("As senhas não conferem 🙃");
+      otp = { mode, email: u.email, userId: u.id, password: data.password, code: String(Math.floor(100000 + Math.random() * 900000)), expires: Date.now() + 10 * 60000, tries: 0 };
+      root.querySelector(".flip__back").innerHTML = backFace(mode, 2);
+      root.querySelector(".code-input")?.focus();
+      FX.toast("Código enviado para o seu e-mail ✉️");
+    },
+    "verify-code"(f, data) {
+      if (!otp) return actions["flip-front"]();
+      if (Date.now() > otp.expires) return FX.toast("O código expirou. Clique em “Reenviar código”.");
+      if (++otp.tries > 5) { otp = null; actions["flip-front"](); return FX.toast("Muitas tentativas. Comece de novo."); }
+      if (data.code.trim() !== otp.code) return FX.toast("Código incorreto ❌");
+      const u = user(otp.userId);
+      u.password = otp.password;
+      log(otp.mode === "reset" ? "redefiniu a senha" : "fez o primeiro acesso e criou a senha", u.id);
+      otp = null;
+      persist();
+      actions.login({ dataset: { id: u.id } });
+    },
+    profile(f, data) {
+      const m = me();
+      if (!data.name.trim()) return FX.toast("O nome não pode ficar vazio.");
+      Object.assign(m, { name: data.name.trim(), phone: data.phone.trim(), birth: data.birth, bio: data.bio.trim() });
+      if ("goal" in data) m.goal = data.goal;
+      log("atualizou os dados do perfil");
+      commit();
+      FX.toast("Dados salvos ✨");
+    },
+    password(f, data) {
+      const m = me();
+      if (m.password && data.current !== m.password) return FX.toast("Senha atual incorreta 🔒");
+      if (data.next.length < 8) return FX.toast("A nova senha precisa ter pelo menos 8 caracteres.");
+      if (data.next !== data.confirm) return FX.toast("As senhas não conferem 🙃");
+      m.password = data.next;
+      log("alterou a senha");
+      persist();
+      f.reset();
+      FX.toast("Senha alterada com sucesso 🔐");
     },
     class(f, data) {
       const id = f.dataset.id;
@@ -1543,7 +1855,7 @@
       log(`entregou “${a.title}”`);
       closeModal();
       commit();
-      FX.confetti(90);
+      if (document.documentElement.dataset.motion !== "off") FX.confetti(90);
       FX.toast(`Entregue! +${a.points * 5} XP 🎉`);
     },
     student(f, data) {
@@ -1553,12 +1865,13 @@
         id: uid("u"), name: data.name.trim(), email: data.email.trim(), role, active: true,
         classId: role === "student" ? data.classId || null : undefined, xp: 0, streak: 0,
         color: ["#f7a8b8", "#ffd97a", "#ef4550", "#fdd8e0"][db.users.length % 4], joinedAt: Date.now(),
+        password: null, prefs: {},
       };
       db.users.push(u);
       log(`cadastrou ${role === "student" ? "o(a) aluno(a)" : "o usuário"} ${u.name}`);
       closeModal();
       commit();
-      FX.toast(`${first(u.name)} cadastrado(a)! ✨`);
+      FX.toast(`${first(u.name)} cadastrado(a)! Já pode fazer o primeiro acesso com ${u.email} ✨`);
     },
     enroll(f, data) {
       const u = user(data.userId);
@@ -1608,6 +1921,11 @@
   });
 
   document.addEventListener("change", (e) => {
+    if (e.target.matches("[data-photo-input]")) {
+      photoFromFile(e.target.files[0]);
+      e.target.value = "";
+      return;
+    }
     if (e.target.matches("[data-file-input]")) {
       addFiles([...e.target.files]);
       e.target.value = "";
