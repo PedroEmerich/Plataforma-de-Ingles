@@ -28,6 +28,8 @@ html[data-theme="dark"] :is(.side__link.is-on, .btn, .card, .tile, .role-card) {
 html[data-theme="dark"] .side__link.is-on { box-shadow: 3px 3px 0 #000; }
 html[data-theme="dark"] .hello { box-shadow: 6px 6px 0 #000; border-color: rgba(255,255,255,0.15); }
 html[data-theme="dark"] .hello__actions .btn, html[data-theme="dark"] .hello__logo { --ink: #000; }
+html[data-theme="dark"] .hello__actions .btn--white { background: #fff; color: #2a1216; }
+html[data-theme="dark"] .hello__actions .btn--white:hover { background: var(--butter); }
 html[data-theme="dark"] .av { border-color: rgba(255, 255, 255, 0.5); color: #2a1216; }
 html[data-theme="dark"] .av[style*="#2a1216"] { --c: #5c3a40 !important; color: #fff; }
 html[data-theme="dark"] :is(input, select, textarea) { background: var(--surface-2); color: var(--ink); }
@@ -738,3 +740,43 @@ a.att:hover { border-color: var(--ink); transform: translateY(-2px); }
 .link-btn .ic { width: 16px; height: 16px; }
 .demo-hint { margin: 14px 0 4px; padding: 10px 14px; border-radius: 12px; background: var(--butter-soft); border: 1px dashed var(--line); font-size: 0.85rem; color: var(--ink-soft); }
 .code-input { font-family: var(--font-display); font-size: 1.6rem !important; letter-spacing: 0.5em; text-align: center; font-weight: 800; }
+
+/* ---------- sidebar: liquid active indicator ---------- */
+.goo-defs { position: absolute; width: 0; height: 0; }
+.side__nav { position: relative; }
+.side__link { z-index: 1; border: 1.5px solid transparent; }
+.side__link.is-on, html[data-theme="dark"] .side__link.is-on { background: transparent; box-shadow: none; border-color: transparent; }
+.side__link.is-on:hover { background: transparent; transform: none; }
+.side__goo { position: absolute; inset: 0; pointer-events: none; filter: url(#goo) drop-shadow(3px 3px 0 var(--dark-ink)); opacity: 0; }
+html[data-theme="dark"] .side__goo { filter: url(#goo) drop-shadow(3px 3px 0 #000); }
+.side__blob, .side__drop { position: absolute; background: var(--coral); }
+.side__blob { left: 0; right: 0; border-radius: 14px; }
+.side__blob--head { transition: top 0.42s cubic-bezier(0.5, 0, 0.2, 1.25); }
+.side__blob--tail { left: 8px; right: 8px; transition: top 0.62s cubic-bezier(0.6, 0, 0.25, 1) 0.06s; }
+.side__drop { left: calc(50% - 9px); width: 18px; height: 18px; border-radius: 50%; }
+.side__drop:nth-of-type(2) { transition: top 0.5s cubic-bezier(0.5, 0, 0.3, 1) 0.03s; }
+.side__drop:nth-of-type(3) { transition: top 0.56s cubic-bezier(0.5, 0, 0.3, 1) 0.09s; left: 30%; width: 14px; height: 14px; }
+.is-moving .side__blob--head { animation: squish 0.6s ease; }
+@keyframes squish { 0% { transform: scale(1); } 35% { transform: scale(0.9, 1.12); } 65% { transform: scale(1.06, 0.92); } 100% { transform: scale(1); } }
+.side__goo .no-anim { transition: none !important; }
+.side__link.is-on { color: var(--on-accent); }
+
+/* ---------- sidebar: collapsed, expands on hover (desktop) ---------- */
+@media (min-width: 901px) {
+  .shell { grid-template-columns: 84px minmax(0, 1fr); }
+  .side { width: 84px; padding: 20px 12px; overflow: hidden; transition: width 0.4s var(--ease-out), box-shadow 0.4s; }
+  .side.is-open, .side:has(:focus-visible) { width: 268px; box-shadow: 24px 0 60px -24px rgba(42, 18, 22, 0.35); }
+  .side__brand { padding: 4px 5px 10px; }
+  .side__link { padding: 12px 18px; white-space: nowrap; }
+  .side__brand > div, .side__link span, .side__me > div, .side__user .icon-btn, .side__promo {
+    opacity: 0; transition: opacity 0.18s; white-space: nowrap;
+  }
+  .side__promo { width: 244px; flex-shrink: 0; white-space: normal; visibility: hidden; }
+  .side__user { padding: 8px; transition: padding 0.3s, background 0.2s, box-shadow 0.2s; }
+  .side__link em { position: absolute; top: 4px; left: 34px; min-width: 18px; height: 18px; font-size: 0.65rem; transition: left 0.35s var(--ease-out), top 0.35s; }
+  .side.is-open .side__link em, .side:has(:focus-visible) .side__link em { position: static; margin-left: auto; min-width: 22px; height: 22px; font-size: 0.72rem; }
+  .side.is-open :is(.side__brand > div, .side__link span, .side__me > div, .side__user .icon-btn, .side__promo),
+  .side:has(:focus-visible) :is(.side__brand > div, .side__link span, .side__me > div, .side__user .icon-btn, .side__promo) { opacity: 1; visibility: visible; transition: opacity 0.25s 0.12s; }
+  .side.is-open .side__user { padding: 12px; }
+  .side__link:hover { transform: none; }
+}

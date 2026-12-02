@@ -1142,9 +1142,11 @@
     const badgeFor = { atividades: pendingCount };
     return `
       <div class="shell">
-        <aside class="side">
+        <svg class="goo-defs" aria-hidden="true"><filter id="goo"><feGaussianBlur in="SourceGraphic" stdDeviation="5" result="b" /><feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -10" result="g" /><feComposite in="SourceGraphic" in2="g" operator="atop" /></filter></svg>
+        <aside class="side ${sideHover ? "is-open" : ""}">
           <a class="side__brand" href="#/inicio"><span class="side__logo" data-logo></span><div><b>How You Doing?</b><small>${esc(db.settings.schoolName)}</small></div></a>
           <nav class="side__nav">
+            <span class="side__goo" aria-hidden="true"><i class="side__blob side__blob--tail"></i><i class="side__drop"></i><i class="side__drop"></i><i class="side__blob side__blob--head"></i></span>
             ${nav.map(([k, l, ic]) => `<a href="#/${k}" class="side__link ${active === k ? "is-on" : ""}">${icon(ic)}<span>${l}</span>${badgeFor[k] && m.role !== "admin" ? `<em>${badgeFor[k]}</em>` : ""}</a>`).join("")}
           </nav>
           ${m.role === "student" ? (() => { const lv = xpLevel(m.xp); return `<div class="side__promo"><b>Nível ${lv.lvl}</b><div class="xp__bar"><i style="--w:${lv.pct}%"></i></div><small>${m.xp} XP · 🔥 ${m.streak || 0} dias</small></div>`; })()
@@ -1169,6 +1171,46 @@
           <div class="content">${content}</div>
         </main>
       </div>`;
+  }
+
+  /* ---------------- sidebar: hover expand + liquid indicator ---------------- */
+  let sideHover = false;
+  let lastNavIdx = null;
+  const setSide = (on) => {
+    if (on === sideHover) return;
+    sideHover = on;
+    root.querySelector(".side")?.classList.toggle("is-open", on);
+  };
+  document.addEventListener("mouseover", (e) => setSide(!!e.target.closest?.(".side")));
+  document.addEventListener("mouseout", (e) => { if (!e.relatedTarget) setSide(false); });
+
+  function moveBlob() {
+    const nav = root.querySelector(".side__nav");
+    if (!nav) return;
+    const links = [...nav.querySelectorAll(".side__link")];
+    const idx = links.findIndex((l) => l.classList.contains("is-on"));
+    const goo = nav.querySelector(".side__goo");
+    const parts = [...goo.children];
+    if (idx < 0) { goo.style.opacity = 0; lastNavIdx = null; return; }
+    const to = links[idx];
+    const from = lastNavIdx != null && lastNavIdx !== idx ? links[lastNavIdx] : null;
+    lastNavIdx = idx;
+    const H = to.offsetHeight;
+    const place = (y) => parts.forEach((el) => {
+      const drop = el.classList.contains("side__drop");
+      el.style.top = (drop ? y + H / 2 - 9 : y) + "px";
+      if (!drop) el.style.height = H + "px";
+    });
+    const still = !from || document.documentElement.dataset.motion === "off" || FX.reduceMotion;
+    parts.forEach((el) => el.classList.add("no-anim"));
+    place(still ? to.offsetTop : from.offsetTop);
+    goo.style.opacity = 1;
+    if (still) return;
+    goo.offsetHeight; // reflow
+    parts.forEach((el) => el.classList.remove("no-anim"));
+    nav.classList.add("is-moving");
+    place(to.offsetTop);
+    setTimeout(() => nav.classList.remove("is-moving"), 700);
   }
 
   /* ---------------- login ---------------- */
@@ -1208,6 +1250,7 @@
     setTimeout(() => { const i = back.querySelector("input:not([value]), input[value=''], .code-input") || back.querySelector("input"); i && i.focus(); }, 500);
   }
   function renderLogin() {
+    lastNavIdx = null;
     const roles = [
       ["u-admin", "Administrador", "Monitore tudo: usuários, turmas, logs e engajamento.", "admin", "chart"],
       ["u-teacher", "Professora", "Crie turmas, poste atividades e avisos, corrija entregas.", "teacher", "layers"],
@@ -1407,6 +1450,7 @@
     const routeChanged = h !== lastRoute;
     lastRoute = h;
     root.innerHTML = shell(m, view, content);
+    moveBlob();
     FX.mountLogos(root);
     FX.initTilt("#app [data-tilt]");
     hydrate(root);
