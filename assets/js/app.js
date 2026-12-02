@@ -5,7 +5,7 @@
 (function () {
   "use strict";
 
-  const STORE = "hyd-demo-v1";
+  const STORE = "hyd-demo-v2";
   const SESSION = "hyd-session";
   const DAY = 864e5;
   const root = document.getElementById("app");
@@ -23,7 +23,17 @@
     speaking: { label: "Speaking", emoji: "🎙️" },
     writing: { label: "Writing", emoji: "📝" },
     leitura: { label: "Leitura", emoji: "📖" },
+    traducao: { label: "Tradução", emoji: "🔁" },
+    video: { label: "Vídeo + resumo", emoji: "🎬" },
   };
+  const RESP = {
+    texto: { label: "Texto", emoji: "✍️" },
+    audio: { label: "Áudio", emoji: "🎙️" },
+    arquivo: { label: "Arquivo / foto / vídeo", emoji: "📎" },
+    link: { label: "Link", emoji: "🔗" },
+  };
+  const MAX_FILE = 50 * 1024 * 1024;
+  const ACCEPT = ".pdf,.doc,.docx,.odt,.txt,.ppt,.pptx,.xls,.xlsx,image/*,video/*,audio/*";
   const ROLE_LABEL = { admin: "Administrador", teacher: "Professora", student: "Aluno" };
   const REACTIONS = ["❤️", "🔥", "👏", "😂"];
   const YEARS = [2026, 2027, 2028];
@@ -54,6 +64,11 @@
     trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H3v2a4 4 0 0 0 4 4M17 6h4v2a4 4 0 0 1-4 4"/>',
     globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
     x: '<path d="M6 6l12 12M18 6 6 18"/>',
+    clip: '<path d="m21 11-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6L15 6.6"/>',
+    mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/>',
+    link: '<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>',
+    file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>',
+    stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
     star: '<path d="m12 3 2.7 5.6 6.3.9-4.5 4.4 1 6.1L12 17l-5.5 3 1-6.1L3 9.5l6.3-.9z"/>',
   };
   const icon = (n, cls = "") => `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[n] || ""}</svg>`;
@@ -91,6 +106,108 @@
   }
   const todayLabel = () => new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
 
+  /* ---------------- files (IndexedDB) ---------------- */
+  const IDB = (() => {
+    let dbp;
+    const open = () =>
+      (dbp ||= new Promise((res, rej) => {
+        const r = indexedDB.open("hyd-files", 1);
+        r.onupgradeneeded = () => r.result.createObjectStore("files");
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => rej(r.error);
+      }));
+    const run = async (mode, fn) => {
+      const d = await open();
+      return new Promise((res, rej) => {
+        const t = d.transaction("files", mode);
+        const req = fn(t.objectStore("files"));
+        t.oncomplete = () => res(req && req.result);
+        t.onerror = () => rej(t.error);
+      });
+    };
+    return {
+      put: (id, blob) => run("readwrite", (st) => st.put(blob, id)),
+      get: (id) => run("readonly", (st) => st.get(id)),
+      del: (id) => run("readwrite", (st) => st.delete(id)),
+      clear: () => run("readwrite", (st) => st.clear()),
+    };
+  })();
+  const urlCache = new Map();
+  async function fileURL(id) {
+    if (urlCache.has(id)) return urlCache.get(id);
+    try {
+      const blob = await IDB.get(id);
+      if (!blob) return null;
+      const u = URL.createObjectURL(blob);
+      urlCache.set(id, u);
+      return u;
+    } catch (e) { return null; }
+  }
+  function kindOf(mime = "", name = "") {
+    if (mime.startsWith("image/")) return "image";
+    if (mime.startsWith("video/")) return "video";
+    if (mime.startsWith("audio/")) return "audio";
+    if (mime === "application/pdf" || /\.pdf$/i.test(name)) return "pdf";
+    if (/word|officedocument|opendocument|msword|powerpoint|excel|text\//.test(mime) || /\.(docx?|odt|txt|pptx?|xlsx?)$/i.test(name)) return "doc";
+    return "file";
+  }
+  const KIND_EMOJI = { image: "🖼️", video: "🎬", audio: "🎙️", pdf: "📄", doc: "📝", file: "📎", link: "🔗" };
+  const fmtSize = (b) => (b > 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB");
+  const safeUrl = (u) => (/^https?:\/\//i.test(u) ? u : "#");
+
+  function attView(a) {
+    const name = esc(a.name);
+    if (a.kind === "link") return `<a class="att att--link" href="${esc(safeUrl(a.url))}" target="_blank" rel="noopener">${icon("link")}<span><b>${name}</b><small>${esc(a.url.replace(/^https?:\/\//, "").slice(0, 48))}</small></span></a>`;
+    if (a.kind === "image") return `<a class="att att--image" data-att-href="${a.id}" target="_blank" title="${name}"><img data-att-src="${a.id}" alt="${name}" /><span>${name}</span></a>`;
+    if (a.kind === "video") return `<div class="att att--video"><video controls preload="metadata" data-att-src="${a.id}"></video><span>🎬 ${name}</span></div>`;
+    if (a.kind === "audio") return `<div class="att att--audio"><span>🎙️ ${name}</span><audio controls preload="metadata" data-att-src="${a.id}"></audio></div>`;
+    return `<a class="att att--file" data-att-href="${a.id}" download="${name}" target="_blank"><span class="att__ic">${KIND_EMOJI[a.kind] || "📎"}</span><span><b>${name}</b><small>${a.kind.toUpperCase()} · ${fmtSize(a.size || 0)}</small></span></a>`;
+  }
+  const attList = (list = []) => (list.length ? `<div class="atts">${list.map(attView).join("")}</div>` : "");
+  const respChips = (resp = []) => (resp.length ? `<div class="resp-chips"><span class="muted small">Responder com:</span>${resp.map((r) => `<span class="tag tag--soft">${RESP[r].emoji} ${RESP[r].label}</span>`).join("")}</div>` : "");
+
+  async function hydrate(scope = document) {
+    for (const el of scope.querySelectorAll("[data-att-src], [data-att-href]")) {
+      const id = el.dataset.attSrc || el.dataset.attHref;
+      const u = await fileURL(id);
+      if (!u) { el.closest(".att")?.classList.add("is-missing"); continue; }
+      if (el.dataset.attSrc) el.src = u; else el.href = u;
+    }
+  }
+
+  // minimal PDF generator for demo seed files
+  function makePdf(title, lines) {
+    const content = ["BT", "/F1 22 Tf", "50 780 Td", `(${title}) Tj`, "/F1 12 Tf", ...lines.flatMap((l) => ["0 -26 Td", `(${l}) Tj`]), "ET"].join("\n");
+    const objs = [
+      "<< /Type /Catalog /Pages 2 0 R >>",
+      "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+      "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
+      "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+      `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
+    ];
+    let out = "%PDF-1.4\n";
+    const offs = [];
+    objs.forEach((o, i) => { offs.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+    const x = out.length;
+    out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offs.map((o) => String(o).padStart(10, "0") + " 00000 n \n").join("") +
+      `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${x}\n%%EOF`;
+    return new Blob([out], { type: "application/pdf" });
+  }
+  async function ensureSeedFiles() {
+    try {
+      if (await IDB.get("att-pdf-aula7")) return false;
+      await IDB.put("att-pdf-aula7", makePdf("Aula 7 - Simple Past x Present Perfect", [
+        "1. I ______ (be) to London twice.", "2. She ______ (go) to the beach yesterday.", "3. They ______ (live) here since 2019.",
+        "4. We ______ (not / see) that movie yet.", "5. He ______ (finish) the project last week.", "", "Justifique 3 respostas. Good luck! :)",
+      ]));
+      await IDB.put("att-pdf-routine", makePdf("Minha rotina (traducao PT > EN)", [
+        "Eu acordo as 7h e tomo cafe com minha familia.", "Depois eu vou para o trabalho de onibus.", "A noite eu gosto de assistir series e ler.",
+        "", "Traduza para o ingles e grave um audio lendo a sua traducao.",
+      ]));
+      return true;
+    } catch (e) { return false; }
+  }
+
   /* ---------------- data ---------------- */
   function seed() {
     const now = Date.now();
@@ -126,12 +243,26 @@
       { id: "c-basic27", name: "Basic Kids", level: "basic", year: 2027, schedule: "Sáb · 10h", description: "Turma infantil 2027 — inglês com jogos e música.", createdAt: d(-6) },
     ];
 
-    const sub = (studentId, at, answer, grade = null, feedback = "") => ({ studentId, at: d(at, -3), answer, grade, feedback });
+    const sub = (studentId, at, answer, grade = null, feedback = "", attachments = []) => ({ studentId, at: d(at, -3), answer, grade, feedback, attachments });
     const activities = [
+      { id: "a-routine", classId: "c-inter26", title: "Tradução: minha rotina (PT → EN)", type: "traducao", due: d(2, 2), points: 15, createdAt: d(-0.1),
+        response: ["audio", "texto"],
+        attachments: [{ id: "att-pdf-routine", kind: "pdf", name: "minha-rotina-PT.pdf", size: 1200, mime: "application/pdf" }],
+        description: "Leia o texto em português do PDF anexo, traduza para o inglês e grave um áudio lendo a sua tradução. 🎙️\n\nDica: use o Simple Present e os advérbios de frequência que vimos na aula!",
+        submissions: [] },
+      { id: "a-ted", classId: "c-adv26", title: "Vídeo: How to learn any language", type: "video", due: d(5), points: 10, createdAt: d(-0.4),
+        response: ["texto", "arquivo"],
+        attachments: [{ id: "att-link-ted", kind: "link", name: "TED-Ed no YouTube", url: "https://www.youtube.com/results?search_query=ted+how+to+learn+any+language" }],
+        description: "Assista ao vídeo do link e escreva um resumo de 150 palavras em inglês. Se preferir, mande o resumo em foto do caderno ou em PDF.",
+        submissions: [] },
       { id: "a-friends", classId: "c-inter26", title: "Listening: Friends S01E01", type: "listening", due: d(1, 3), points: 10, createdAt: d(-2),
+        response: ["texto"],
+        attachments: [{ id: "att-link-friends", kind: "link", name: "Cena de Friends (YouTube)", url: "https://www.youtube.com/results?search_query=friends+s01e01+how+you+doin" }],
         description: "Assista à primeira cena do episódio (até 5:30) sem legenda.\n\n1. Anote 5 expressões que você ouviu.\n2. O que significa “How you doin'?” no contexto do Joey?\n3. Escreva 3 frases usando as expressões.",
         submissions: [sub("s-ana", -0.3, "1. Let's go / 2. Come on / ...\nJoey uses it to flirt! 😂")] },
       { id: "a-past", classId: "c-inter26", title: "Simple Past vs Present Perfect", type: "exercicio", due: d(-2), points: 10, createdAt: d(-9),
+        response: ["texto", "arquivo"],
+        attachments: [{ id: "att-pdf-aula7", kind: "pdf", name: "exercicios-aula-7.pdf", size: 1400, mime: "application/pdf" }],
         description: "Complete as 15 frases do material da aula 7 escolhendo entre Simple Past e Present Perfect. Justifique 3 delas.",
         submissions: [
           sub("s-lucas", -3, "1. have been 2. went 3. has lived ...", 9, "Muito bom, Lucas! Só cuidado com o 'since' na frase 11 ✨"),
@@ -142,8 +273,9 @@
         description: "Leia o post sobre Thanksgiving e responda: qual tradição você achou mais curiosa e por quê? (mínimo 5 linhas, em inglês)",
         submissions: [] },
       { id: "a-intro", classId: "c-basic26", title: "Introduce yourself (áudio)", type: "speaking", due: d(2), points: 10, createdAt: d(-3),
-        description: "Grave um áudio de até 1 minuto se apresentando: nome, idade, cidade, hobbies e por que quer aprender inglês. Cole o link do áudio na resposta.",
-        submissions: [sub("s-bia", -0.5, "https://drive.example/audio-beatriz.mp3")] },
+        response: ["audio"],
+        description: "Grave um áudio de até 1 minuto se apresentando: nome, idade, cidade, hobbies e por que quer aprender inglês. Use o botão “Gravar áudio” na entrega!",
+        submissions: [sub("s-bia", -0.5, "Hi teacher! Mandei pelo link do Drive 😊", null, "", [{ id: "att-link-bia", kind: "link", name: "Áudio da Beatriz (Drive)", url: "https://drive.google.com/" }])] },
       { id: "a-numbers", classId: "c-basic26", title: "Numbers & colors", type: "exercicio", due: d(-5), points: 10, createdAt: d(-12),
         description: "Exercícios 1 a 4 da apostila: números de 1 a 100 e cores.",
         submissions: [sub("s-joao", -6, "Done! ex 1-4", 8, "Good job! Revise 'thirteen' x 'thirty' 😉"), sub("s-davi", -5.5, "ex 1 a 4 feitos", 7, "Nice! Vamos praticar os números de 40 a 90.")] },
@@ -187,14 +319,15 @@
       { id: uid("l"), at: d(-7), userId: "u-admin", text: "cadastrou a aluna Sofia Ribeiro" },
     ];
 
-    return { v: 1, users, classes, activities, posts, logs, settings: { schoolName: "English with Rafaella", whatsapp: "(11) 99999-0000", allowComments: true } };
+    activities.forEach((a) => { a.attachments ||= []; a.response ||= ["texto"]; });
+    return { v: 2, users, classes, activities, posts, logs, settings: { schoolName: "English with Rafaella", whatsapp: "(11) 99999-0000", allowComments: true } };
   }
 
   let db = load();
   function load() {
     try {
       const d = JSON.parse(localStorage.getItem(STORE));
-      if (d && d.v === 1) return d;
+      if (d && d.v === 2) return d;
     } catch (e) {}
     const s = seed();
     persist(s);
@@ -280,6 +413,7 @@
           <div class="act-row__meta">
             ${showClass && c ? `<span class="tag tag--soft">${esc(c.name)} · ${c.year}</span>` : ""}
             <span class="due ${due.cls}">${icon("calendar")} ${fmtDate(a.due)} · ${due.text}</span>
+            ${a.attachments.length ? `<span class="tag tag--soft">📎 ${a.attachments.length}</span>` : ""}
             ${toGrade ? `<span class="tag tag--coral">${toGrade} p/ corrigir</span>` : ""}
           </div>
         </div>
@@ -499,6 +633,8 @@
           <button class="btn btn--ghost btn--sm" data-action="delete-activity" data-id="${a.id}">${icon("trash")} Excluir</button>
         </div>
         <div class="act-detail__desc">${nl2br(a.description)}</div>
+        ${a.attachments.length ? `<h3 class="sub-title">Materiais anexados</h3>${attList(a.attachments)}` : ""}
+        <div style="margin-top:14px">${respChips(a.response)}</div>
         <div class="tiles tiles--3">
           ${tile("Entregas", `${a.submissions.length}/${st.length}`, "check")}
           ${tile("Corrigidas", graded.length, "star", "butter")}
@@ -515,7 +651,8 @@
               ${avatar(u)}
               <div class="sub__main">
                 <b>${esc(u.name)}</b><small>Entregue ${rel(s.at)}</small>
-                <div class="sub__answer">${nl2br(s.answer)}</div>
+                ${s.answer ? `<div class="sub__answer">${nl2br(s.answer)}</div>` : ""}
+                ${attList(s.attachments)}
                 <form class="grade-form" data-form="grade" data-id="${a.id}" data-user="${u.id}">
                   <label class="field field--inline"><span>Nota</span><input type="number" name="grade" min="0" max="10" step="0.5" value="${s.grade ?? ""}" required /></label>
                   <input name="feedback" placeholder="Feedback para o aluno ✨" value="${esc(s.feedback)}" />
@@ -646,7 +783,7 @@
         const due = dueLabel(a.due);
         return `
           <article class="task" data-action="open-activity" data-id="${a.id}" tabindex="0">
-            <div class="task__top"><span class="emoji-box">${TYPES[a.type].emoji}</span>${typeTag(a.type)}</div>
+            <div class="task__top"><span class="emoji-box">${TYPES[a.type].emoji}</span><span>${a.attachments.length ? `<span class="tag tag--soft">📎 ${a.attachments.length}</span> ` : ""}${typeTag(a.type)}</span></div>
             <h3>${esc(a.title)}</h3>
             <p class="muted small">${esc(a.description.slice(0, 90))}…</p>
             <div class="task__foot">
@@ -955,6 +1092,57 @@
     FX.mountLogos(root);
   }
 
+  /* ---------------- attach widget ---------------- */
+  let pending = [];
+  let recorder = null;
+  const attachWidget = (hint = "PDF, Word, imagens, vídeos e áudios · até 50 MB por arquivo") => `
+    <div class="attach" data-attach>
+      <label class="attach__drop" data-cursor="anexar">
+        <input type="file" multiple accept="${ACCEPT}" data-file-input />
+        <span class="attach__ic">${icon("clip")}</span>
+        <span><b>Arraste arquivos ou clique para anexar</b><small>${hint}</small></span>
+      </label>
+      <div class="attach__tools">
+        <button type="button" class="chip" data-action="record-audio">${icon("mic")} <span>Gravar áudio</span></button>
+        <button type="button" class="chip" data-action="add-link">${icon("link")} Adicionar link</button>
+      </div>
+      <div class="attach__list" data-attach-list></div>
+    </div>`;
+  function renderPending() {
+    const box = modalRoot.querySelector("[data-attach-list]");
+    if (!box) return;
+    box.innerHTML = pending.map((p, i) => `
+      <div class="pending">
+        <span class="att__ic">${KIND_EMOJI[p.meta.kind]}</span>
+        <span class="pending__name"><b>${esc(p.meta.name)}</b><small>${p.meta.kind === "link" ? esc(p.meta.url) : fmtSize(p.meta.size)}</small></span>
+        ${p.url && p.meta.kind === "audio" ? `<audio controls src="${p.url}"></audio>` : ""}
+        ${p.url && p.meta.kind === "image" ? `<img src="${p.url}" alt="" />` : ""}
+        <button type="button" class="icon-btn" data-action="remove-pending" data-i="${i}" aria-label="Remover">${icon("x")}</button>
+      </div>`).join("");
+  }
+  function addFiles(files) {
+    for (const f of files) {
+      if (f.size > MAX_FILE) { FX.toast(`“${f.name}” passa de 50 MB 😕`); continue; }
+      pending.push({ blob: f, url: URL.createObjectURL(f), meta: { id: uid("att"), kind: kindOf(f.type, f.name), name: f.name, size: f.size, mime: f.type } });
+    }
+    renderPending();
+  }
+  async function savePending() {
+    const out = [];
+    for (const p of pending) {
+      if (p.blob) {
+        try { await IDB.put(p.meta.id, p.blob); urlCache.set(p.meta.id, p.url); }
+        catch (e) { FX.toast(`Não deu para salvar “${p.meta.name}” neste navegador.`); continue; }
+      }
+      out.push(p.meta);
+    }
+    pending = [];
+    return out;
+  }
+  function stopRecorder() {
+    if (recorder && recorder.state === "recording") recorder.stop();
+  }
+
   /* ---------------- modal ---------------- */
   function openModal(title, html) {
     modalRoot.innerHTML = `
@@ -965,10 +1153,14 @@
           <div class="modal__body">${html}</div>
         </div>
       </div>`;
-    const f = modalRoot.querySelector("input, textarea, select");
+    pending = [];
+    const f = modalRoot.querySelector("input:not([type=file]), textarea, select");
     f && f.focus();
+    hydrate(modalRoot);
   }
   function closeModal() {
+    stopRecorder();
+    pending = [];
     const m = modalRoot.querySelector(".modal");
     if (!m) return;
     m.classList.add("is-closing");
@@ -1007,6 +1199,7 @@
     root.innerHTML = shell(m, view, content);
     FX.mountLogos(root);
     FX.initTilt("#app [data-tilt]");
+    hydrate(root);
     if (routeChanged) {
       root.querySelector(".content").classList.add("view-enter");
       window.scrollTo(0, 0);
@@ -1081,7 +1274,11 @@
             <label class="field"><span>Prazo</span><input type="date" name="due" value="${isoDate(Date.now() + 3 * DAY)}" required /></label>
             <label class="field"><span>Pontos</span><input type="number" name="points" value="10" min="1" max="100" /></label>
           </div>
-          <label class="field"><span>Instruções</span><textarea name="description" rows="5" placeholder="Explique o que o aluno deve fazer..." required></textarea></label>
+          <label class="field"><span>Instruções</span><textarea name="description" rows="5" placeholder="Explique o que o aluno deve fazer... Ex.: assista ao vídeo e faça um resumo, traduza o texto e mande um áudio..." required></textarea></label>
+          <div class="field"><span>Materiais da atividade</span>${attachWidget()}</div>
+          <div class="field"><span>Como o aluno deve responder?</span>
+            <div class="resp-pick">${Object.entries(RESP).map(([k, v], i) => `<label class="check-chip"><input type="checkbox" name="response" value="${k}" ${i === 0 ? "checked" : ""}/><span>${v.emoji} ${v.label}</span></label>`).join("")}</div>
+          </div>
           <div class="form__actions"><button type="button" class="btn btn--ghost" data-action="close-modal">Cancelar</button><button class="btn">${icon("send")} Publicar atividade</button></div>
         </form>`);
     },
@@ -1089,6 +1286,7 @@
       const a = activity(el.dataset.id);
       if (!confirm(`Excluir a atividade “${a.title}”?`)) return;
       db.activities = db.activities.filter((x) => x.id !== a.id);
+      [...a.attachments, ...a.submissions.flatMap((x) => x.attachments || [])].forEach((x) => x.kind !== "link" && IDB.del(x.id).catch(() => {}));
       log(`excluiu a atividade “${a.title}”`);
       location.hash = "#/atividades";
       commit();
@@ -1192,22 +1390,69 @@
         <div class="act-modal">
           <div class="act-detail__tags">${typeTag(a.type)}<span class="due ${s ? "" : due.cls}">${icon("calendar")} ${fmtDate(a.due)} · ${due.text}</span><span class="tag tag--soft">+${a.points * 5} XP</span></div>
           <div class="act-detail__desc">${nl2br(a.description)}</div>
+          ${attList(a.attachments)}
           ${s ? `
-            <div class="answer-box"><small>Sua resposta · enviada ${rel(s.at)}</small><p>${nl2br(s.answer)}</p></div>
+            <div class="answer-box"><small>Sua resposta · enviada ${rel(s.at)}</small>${s.answer ? `<p>${nl2br(s.answer)}</p>` : ""}${attList(s.attachments)}</div>
             ${s.grade != null ? `<div class="feedback-box"><div class="feedback-box__grade">${s.grade}<small>/10</small></div><div><b>Feedback da teacher</b><p>${esc(s.feedback || "Bom trabalho!")}</p></div></div>`
               : `<div class="info-box">⏳ Aguardando correção da teacher.</div>`}`
           : `
             <form class="form" data-form="submit" data-id="${a.id}">
-              <label class="field"><span>Sua resposta</span><textarea name="answer" rows="6" placeholder="Write your answer here... ✨" required></textarea></label>
+              ${respChips(a.response)}
+              <label class="field"><span>Sua resposta</span><textarea name="answer" rows="5" placeholder="Write your answer here... ✨"></textarea></label>
+              <div class="field"><span>Anexos (áudio, foto, vídeo, PDF, Word...)</span>${attachWidget("Grave um áudio, mande foto do caderno, vídeo ou documento")}</div>
               <div class="form__actions"><button type="button" class="btn btn--ghost" data-action="close-modal">Depois</button><button class="btn">${icon("send")} Entregar atividade</button></div>
             </form>`}
         </div>`);
+    },
+    "remove-pending"(el) {
+      pending.splice(+el.dataset.i, 1);
+      renderPending();
+    },
+    "add-link"() {
+      const url = (prompt("Cole o link (YouTube, Google Drive, site...):") || "").trim();
+      if (!url) return;
+      if (!/^https?:\/\//i.test(url)) return FX.toast("O link precisa começar com http:// ou https://");
+      let name = url;
+      try { const u = new URL(url); name = /youtu/.test(u.hostname) ? "Vídeo do YouTube" : /drive|docs\.google/.test(u.hostname) ? "Arquivo no Google Drive" : u.hostname.replace(/^www\./, ""); } catch (e) {}
+      pending.push({ meta: { id: uid("att"), kind: "link", name, url } });
+      renderPending();
+    },
+    async "record-audio"(el) {
+      if (recorder && recorder.state === "recording") { recorder.stop(); return; }
+      if (!navigator.mediaDevices || !window.MediaRecorder) return FX.toast("Seu navegador não permite gravar áudio aqui 😕");
+      let stream;
+      try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+      catch (e) { return FX.toast("Permita o acesso ao microfone para gravar 🎙️"); }
+      const chunks = [];
+      recorder = new MediaRecorder(stream);
+      const label = el.querySelector("span");
+      const t0 = Date.now();
+      const timer = setInterval(() => {
+        const sec = Math.floor((Date.now() - t0) / 1000);
+        label.textContent = `Parar gravação · ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+      }, 250);
+      el.classList.add("is-rec");
+      recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+      recorder.onstop = () => {
+        clearInterval(timer);
+        stream.getTracks().forEach((t) => t.stop());
+        el.classList.remove("is-rec");
+        label.textContent = "Gravar áudio";
+        if (!chunks.length || !modalRoot.querySelector("[data-attach]")) return;
+        const blob = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
+        const n = pending.filter((p) => p.meta.kind === "audio").length + 1;
+        pending.push({ blob, url: URL.createObjectURL(blob), meta: { id: uid("att"), kind: "audio", name: `Gravação ${n}.webm`, size: blob.size, mime: blob.type } });
+        renderPending();
+        FX.toast("Áudio gravado 🎙️");
+      };
+      recorder.start();
     },
     "reset-demo"() {
       if (!confirm("Restaurar todos os dados de exemplo? As alterações feitas serão perdidas.")) return;
       const keep = session.userId;
       db = seed();
       persist();
+      IDB.clear().then(ensureSeedFiles).then(() => { urlCache.clear(); render(); });
       session = { userId: keep };
       saveSession();
       render();
@@ -1239,12 +1484,15 @@
       closeModal();
       commit();
     },
-    activity(f, data) {
+    async activity(f, data) {
       const [y, mo, d] = data.due.split("-").map(Number);
+      const response = new FormData(f).getAll("response");
+      const attachments = await savePending();
       const a = {
         id: uid("a"), classId: data.classId, title: data.title.trim(), type: data.type,
         due: new Date(y, mo - 1, d, 23, 59).getTime(), points: +data.points || 10,
         description: data.description.trim(), createdAt: Date.now(), submissions: [],
+        attachments, response: response.length ? response : ["texto"],
       };
       db.activities.push(a);
       log(`criou a atividade “${a.title}”`);
@@ -1284,10 +1532,13 @@
       commit();
       FX.toast(`Nota ${s.grade} enviada para ${first(st.name)} ✅`);
     },
-    submit(f, data) {
+    async submit(f, data) {
       const m = me();
       const a = activity(f.dataset.id);
-      a.submissions.push({ studentId: m.id, at: Date.now(), answer: data.answer.trim(), grade: null, feedback: "" });
+      if (!data.answer.trim() && !pending.length) return FX.toast("Escreva uma resposta ou anexe algo antes de entregar ✍️");
+      if (recorder && recorder.state === "recording") return FX.toast("Pare a gravação antes de entregar 🎙️");
+      const attachments = await savePending();
+      a.submissions.push({ studentId: m.id, at: Date.now(), answer: data.answer.trim(), grade: null, feedback: "", attachments });
       m.xp += a.points * 5;
       log(`entregou “${a.title}”`);
       closeModal();
@@ -1357,6 +1608,11 @@
   });
 
   document.addEventListener("change", (e) => {
+    if (e.target.matches("[data-file-input]")) {
+      addFiles([...e.target.files]);
+      e.target.value = "";
+      return;
+    }
     const el = e.target.closest("[data-change]");
     if (!el) return;
     if (el.dataset.change === "move-student") {
@@ -1383,9 +1639,25 @@
     }, 180);
   });
 
+  document.addEventListener("dragover", (e) => {
+    const drop = e.target.closest(".attach__drop");
+    if (!drop) return;
+    e.preventDefault();
+    drop.classList.add("is-over");
+  });
+  document.addEventListener("dragleave", (e) => e.target.closest?.(".attach__drop")?.classList.remove("is-over"));
+  document.addEventListener("drop", (e) => {
+    const drop = e.target.closest(".attach__drop");
+    if (!drop) return;
+    e.preventDefault();
+    drop.classList.remove("is-over");
+    addFiles([...e.dataTransfer.files]);
+  });
+
   window.addEventListener("hashchange", render);
   window.addEventListener("storage", (e) => { if (e.key === STORE) { db = load(); render(); } });
 
   FX.initCursor({ sparkles: false });
   render();
+  ensureSeedFiles().then((created) => created && hydrate(document));
 })();

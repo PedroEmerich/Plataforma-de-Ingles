@@ -29,8 +29,7 @@
       <a href="#faq">FAQ</a>
     </nav>
     <div class="nav__actions">
-      <a href="plataforma.html" class="btn btn--ghost btn--sm">Área do aluno</a>
-      <button class="btn btn--sm" data-open-quiz data-magnetic=".25">Teste seu nível</button>
+      <a href="plataforma.html" class="btn btn--white btn--sm nav__student" data-magnetic=".25">Área do aluno</a>
       <button class="nav__burger" aria-label="Abrir menu" aria-expanded="false"><span></span><span></span></button>
     </div>
   </header>
@@ -77,8 +76,6 @@
       </div>
 
       <div class="hero__visual" aria-hidden="true">
-        <div class="hero__badge" data-depth="0.04"><span data-logo></span></div>
-
         <div class="call-card" data-depth="0.02" data-tilt="8">
           <div class="call-card__bar"><i></i><i></i><i></i><span>Aula ao vivo · 19:00</span></div>
           <div class="call-card__slide">
@@ -102,19 +99,6 @@
       <a href="#sobre" class="scroll-cue" aria-label="Rolar para baixo"><span></span></a>
     </section>
 
-    <!-- ================= MARQUEE ================= -->
-    <section class="marquee" aria-label="Frases em inglês">
-      <div class="marquee__row" data-speed="1">
-        <div class="marquee__track">
-          <span>How you doing?</span><i>✦</i><span class="retro">Nice to meet you</span><i>♥</i><span>Break a leg!</span><i>✦</i><span class="retro">Piece of cake</span><i>♥</i><span>You got this!</span><i>✦</i>
-        </div>
-      </div>
-      <div class="marquee__row marquee__row--alt" data-speed="-1">
-        <div class="marquee__track">
-          <span>Speak without fear</span><i>★</i><span class="retro">Real English</span><i>★</i><span>Learn with joy</span><i>★</i><span class="retro">Your journey starts now</span><i>★</i>
-        </div>
-      </div>
-    </section>
 
     <!-- ================= SOBRE ================= -->
     <section class="about" id="sobre">
@@ -122,7 +106,7 @@
         <div class="about__photo reveal" data-tilt="6">
           <div class="photo-frame">
             <div class="photo-frame__inner">
-              <span class="photo-initial retro">R</span>
+              <img class="photo-img" src="assets/img/rafaella.jpg" alt="Rafaella, professora da How You Doing? English" loading="lazy" width="897" height="1200" />
               <p class="photo-caption">Hey, you look like<br /><strong>my next student!</strong></p>
             </div>
             <svg class="photo-star" viewBox="-10 -10 20 20"><path class="star" /></svg>
@@ -152,33 +136,57 @@
     <section class="method" id="metodo">
       <div class="method__sticky">
         <div class="method__head container">
-          <p class="eyebrow">O método</p>
-          <h2 class="section-title">Quatro passos.<br /><span class="retro hl-coral">Zero tédio.</span></h2>
+          <p class="eyebrow">O método · sua jornada de aprendizado</p>
+          <h2 class="section-title">Your Learning <span class="retro hl-coral">Journey!</span></h2>
         </div>
         <div class="method__track">
-          <article class="step" data-cursor="✦">
+          <article class="step " data-cursor="✦">
             <span class="step__num">01</span>
-            <h3>Diagnóstico</h3>
-            <p>Começamos com um teste de nível e uma conversa pra entender seus objetivos — viagem, trabalho, intercâmbio ou só amor pela língua.</p>
-            <div class="step__art step__art--1"><span>A1</span><span>B1</span><span>C1</span></div>
+            <h3>Aulas 100% personalizadas</h3>
+            <p>Cada aluno tem seu ritmo, nível, objetivos e necessidades. Por isso, o planejamento é individualizado, pensado especialmente pra você!</p>
+            <div class="step__art step__art--emoji"><span>🎯</span></div>
           </article>
           <article class="step step--pink" data-cursor="✦">
             <span class="step__num">02</span>
-            <h3>Plano sob medida</h3>
-            <p>Você recebe uma trilha personalizada, com material exclusivo e temas que você ama: séries, música, cultura pop.</p>
-            <div class="step__art step__art--2"><i></i><i></i><i></i></div>
+            <h3>Foco em conversação</h3>
+            <p>Aprenda a se comunicar de verdade, desenvolvendo vocabulário, pronúncia, compreensão auditiva e confiança pra falar no dia a dia.</p>
+            <div class="step__art step__art--emoji"><span>💬</span></div>
           </article>
           <article class="step step--butter" data-cursor="✦">
             <span class="step__num">03</span>
-            <h3>Aulas ao vivo</h3>
-            <p>Encontros online, individuais ou em turmas pequenas por nível. Muita conversa, pouca decoreba.</p>
-            <div class="step__art step__art--3"><span>💬</span></div>
+            <h3>Inglês da vida real</h3>
+            <p>Aprendemos também com músicas, filmes, séries, situações cotidianas e expressões que os nativos realmente usam.</p>
+            <div class="step__art step__art--emoji"><span>🎬</span></div>
           </article>
           <article class="step step--coral" data-cursor="✦">
             <span class="step__num">04</span>
-            <h3>Prática na plataforma</h3>
-            <p>Atividades, avisos e o progresso da sua turma num só lugar. Você nunca fica sem saber o que fazer depois da aula.</p>
-            <div class="step__art step__art--4"><span data-logo></span></div>
+            <h3>Metodologia prática e dinâmica</h3>
+            <p>Uma base estruturada no método Cambridge, com atividades que tornam o aprendizado mais leve, natural e eficiente.</p>
+            <div class="step__art step__art--emoji"><span>📚</span></div>
+          </article>
+          <article class="step " data-cursor="✦">
+            <span class="step__num">05</span>
+            <h3>Planejamento e acompanhamento</h3>
+            <p>As aulas seguem um planejamento progressivo, com conteúdos, atividades e revisões pra consolidar o aprendizado e acompanhar sua evolução.</p>
+            <div class="step__art step__art--emoji"><span>📈</span></div>
+          </article>
+          <article class="step step--pink" data-cursor="✦">
+            <span class="step__num">06</span>
+            <h3>Aulas individuais</h3>
+            <p>Online ou presencial, com atenção exclusiva às suas dificuldades, facilidades e metas.</p>
+            <div class="step__art step__art--emoji"><span>💻</span></div>
+          </article>
+          <article class="step step--butter" data-cursor="✦">
+            <span class="step__num">07</span>
+            <h3>Do zero à conversação</h3>
+            <p>Não importa se você está começando do zero ou se já tem uma base. As aulas acompanham seu nível e evoluem com você.</p>
+            <div class="step__art step__art--emoji"><span>🚀</span></div>
+          </article>
+          <article class="step step--coral" data-cursor="✦">
+            <span class="step__num">08</span>
+            <h3>Faith in English</h3>
+            <p>A fé também faz parte da nossa proposta! Podemos integrar versículos, vocabulário bíblico e devocionais em inglês, respeitando os objetivos de cada aluno.</p>
+            <div class="step__art step__art--emoji"><span>🙏</span></div>
           </article>
         </div>
         <div class="method__bar container"><span></span></div>
@@ -188,9 +196,9 @@
     <!-- ================= NÍVEIS ================= -->
     <section class="levels" id="niveis">
       <div class="container">
-        <p class="eyebrow reveal">Turmas por nível</p>
-        <h2 class="section-title reveal">Uma turma certinha <span class="retro hl-coral">pra você.</span></h2>
-        <p class="section-lead reveal">Turmas pequenas, organizadas por nível e por ano. Não sabe onde se encaixa? O teste rápido te diz em 2 minutos.</p>
+        <p class="eyebrow reveal">Níveis</p>
+        <h2 class="section-title reveal">Um nível certinho <span class="retro hl-coral">pra você.</span></h2>
+        <p class="section-lead reveal">As aulas acompanham o seu nível e evoluem com você, com base nos níveis de referência Cambridge. Não sabe onde se encaixa? O teste rápido te diz em 2 minutos.</p>
         <div class="levels__grid">
           <article class="level-card reveal" data-tilt="10">
             <div class="level-card__glow"></div>
@@ -263,32 +271,55 @@
     <section class="plans" id="planos">
       <div class="container">
         <p class="eyebrow reveal">Planos</p>
-        <h2 class="section-title reveal">Escolha seu <span class="retro hl-coral">ritmo.</span></h2>
+        <h2 class="section-title reveal">Escolha o plano <span class="retro hl-coral">certo pra você.</span></h2>
         <div class="plans__grid">
           <article class="plan reveal" data-tilt="5">
-            <h3>Light</h3>
-            <p class="plan__desc">Pra começar sem pressa</p>
-            <p class="plan__price"><small>R$</small>280<span>/mês</span></p>
-            <ul><li>1 aula por semana (60 min)</li><li>Acesso à plataforma</li><li>Material exclusivo</li></ul>
-            <a href="#contato" class="btn btn--white">Quero esse</a>
+            <span class="plan__step">1 · Plano de 6 meses</span>
+            <h3>English from Scratch</h3>
+            <p class="plan__desc">Pra quem não tem nenhuma base ou precisa reconstruir os fundamentos do inglês.</p>
+            <p class="plan__label">O que você vai trabalhar</p>
+            <ul>
+              <li>Vocabulário e gramática essencial</li>
+              <li>Leitura, escrita, escuta e fala</li>
+              <li>Estrutura por níveis e conteúdos de referência Cambridge</li>
+              <li>Atividades dinâmicas, músicas e situações cotidianas</li>
+              <li>Exercícios de revisão e acompanhamento de progresso</li>
+            </ul>
+            <div class="plan__note"><b>Por que seis meses no mínimo?</b> Quem começa do zero precisa de tempo pra desenvolver vocabulário, entender estruturas, praticar a escuta e ganhar segurança pra falar.</div>
+            <a href="#contato" class="btn btn--white" data-plan="English from Scratch">Quero esse plano</a>
           </article>
           <article class="plan plan--featured reveal" data-tilt="5">
-            <span class="plan__badge">mais escolhido ♥</span>
-            <h3>Fluent</h3>
-            <p class="plan__desc">O equilíbrio perfeito</p>
-            <p class="plan__price"><small>R$</small>480<span>/mês</span></p>
-            <ul><li>2 aulas por semana (60 min)</li><li>Plataforma + atividades corrigidas</li><li>Grupo de conversação mensal</li><li>Suporte no WhatsApp</li></ul>
-            <a href="#contato" class="btn btn--butter">Quero esse</a>
+            <span class="plan__badge">Let's practice! ♥</span>
+            <span class="plan__step">2 · Plano de 3 meses</span>
+            <h3>Let's Talk!</h3>
+            <p class="plan__desc">Conversação em inglês pra quem entende um pouco, mas trava na hora de falar — ou quer praticar pra viagens, trabalho e situações reais.</p>
+            <p class="plan__label">O que você vai trabalhar</p>
+            <ul>
+              <li>Conversas guiadas por temas</li>
+              <li>Filmes, séries e músicas</li>
+              <li>Vocabulário aplicado ao cotidiano</li>
+              <li>Pronúncia e correção de erros</li>
+              <li>Simulações de situações reais</li>
+            </ul>
+            <div class="plan__note"><b>Conversação não é só bate-papo!</b> Cada aula é preparada de acordo com seu nível e objetivo, com reavaliação ao final dos 3 meses.</div>
+            <a href="#contato" class="btn btn--butter" data-plan="Let's Talk!">Quero esse plano</a>
           </article>
           <article class="plan reveal" data-tilt="5">
-            <h3>Turma</h3>
-            <p class="plan__desc">Aprenda junto, pague menos</p>
-            <p class="plan__price"><small>R$</small>190<span>/mês</span></p>
-            <ul><li>Turma de até 6 alunos por nível</li><li>2 encontros por semana</li><li>Acesso à plataforma</li></ul>
-            <a href="#contato" class="btn btn--white">Quero esse</a>
+            <span class="plan__step">3 · Contratação mensal</span>
+            <h3>English Support</h3>
+            <p class="plan__desc">Aulas personalizadas pra crianças e adolescentes que precisam acompanhar o conteúdo da escola, revisar a matéria ou se preparar pra provas.</p>
+            <p class="plan__label">O que trabalhamos</p>
+            <ul>
+              <li>Explicação da matéria da escola</li>
+              <li>Exercícios e revisão de gramática</li>
+              <li>Preparação para provas</li>
+              <li>Apoio em tarefas e trabalhos</li>
+            </ul>
+            <div class="plan__note"><b>Sem compromisso de 6 meses.</b> O reforço pode ser contratado mês a mês, conforme a necessidade escolar de cada aluno.</div>
+            <a href="#contato" class="btn btn--white" data-plan="English Support">Quero esse plano</a>
           </article>
         </div>
-        <p class="plans__note reveal">* Valores ilustrativos para demonstração.</p>
+        <p class="plans__note reveal">Valores sob consulta — chama no WhatsApp que a gente monta o plano ideal pra você 💛</p>
       </div>
     </section>
 
@@ -315,10 +346,11 @@
           <h2 class="section-title reveal">Perguntas <span class="retro hl-coral">frequentes.</span></h2>
         </div>
         <div class="faq__list">
-          <details class="reveal"><summary>As aulas são online?</summary><p>Sim! Todas as aulas acontecem ao vivo por videochamada, e todo o material fica disponível na plataforma.</p></details>
-          <details class="reveal"><summary>Tem aula para crianças?</summary><p>Tem sim. As aulas são para todas as idades, com abordagem e material adaptados para cada fase.</p></details>
+          <details class="reveal"><summary>As aulas são online ou presenciais?</summary><p>Você escolhe! As aulas são individuais, online ou presenciais, com atenção exclusiva às suas dificuldades, facilidades e metas.</p></details>
+          <details class="reveal"><summary>Tem aula para crianças?</summary><p>Tem sim! As aulas são para todas as idades, e o plano English Support é feito pra crianças e adolescentes que precisam de apoio no inglês da escola.</p></details>
           <details class="reveal"><summary>Como sei qual é o meu nível?</summary><p>Faça o teste rápido de 10 perguntas aqui no site. Na primeira aula fazemos também uma conversa de nivelamento.</p></details>
-          <details class="reveal"><summary>Posso remarcar uma aula?</summary><p>Aulas particulares podem ser remarcadas com 24h de antecedência, sem custo.</p></details>
+          <details class="reveal"><summary>Qual a duração dos planos?</summary><p>O English from Scratch tem duração mínima de 6 meses, o Let's Talk! é uma proposta inicial de 3 meses com reavaliação no final, e o English Support pode ser contratado mês a mês.</p></details>
+          <details class="reveal"><summary>O que é o Faith in English?</summary><p>Pra quem quiser, podemos integrar versículos, vocabulário bíblico e devocionais em inglês às aulas, sempre respeitando os objetivos de cada aluno.</p></details>
           <details class="reveal"><summary>Como funciona a plataforma?</summary><p>Cada aluno recebe um acesso para ver atividades, entregar exercícios, acompanhar avisos da turma e o próprio progresso.</p></details>
         </div>
       </div>

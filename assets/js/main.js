@@ -78,16 +78,8 @@
   const method = document.querySelector(".method");
   const track = document.querySelector(".method__track");
   const methodBar = document.querySelector(".method__bar span");
-  const badge = document.querySelector(".hero__badge span");
-  const rows = [...document.querySelectorAll(".marquee__row")].map((row) => {
-    const t = row.querySelector(".marquee__track");
-    // duplicate content so it loops seamlessly
-    for (let i = 0; i < 3; i++) row.appendChild(t.cloneNode(true));
-    return { row, tracks: [...row.querySelectorAll(".marquee__track")], dir: +row.dataset.speed, x: 0 };
-  });
 
   let lastY = window.scrollY;
-  let velocity = 0;
   let mouseX = 0, mouseY = 0, curX = 0, curY = 0;
   const depthEls = [...document.querySelectorAll(".hero [data-depth]")];
 
@@ -101,7 +93,6 @@
   function loop() {
     const y = window.scrollY;
     const delta = y - lastY;
-    velocity += (delta - velocity) * 0.1;
     lastY = y;
 
     // progress bar
@@ -121,20 +112,6 @@
       if (el.classList.contains("call-card") && el.matches(":hover")) return;
       el.style.transform = `translate3d(${-curX * d}px, ${-curY * d - y * d * 2}px, 0)`;
     });
-    if (badge) badge.parentElement.style.rotate = y * 0.15 + "deg";
-
-    // marquee: speed reacts to scroll velocity + direction
-    if (!reduceMotion) {
-      const boost = 1 + Math.min(Math.abs(velocity) * 0.35, 10);
-      const sign = velocity < -0.5 ? -1 : 1;
-      rows.forEach((r) => {
-        const w = r.tracks[0].offsetWidth;
-        r.x -= 0.8 * boost * r.dir * sign;
-        if (r.x <= -w) r.x += w;
-        if (r.x > 0) r.x -= w;
-        r.tracks.forEach((t) => (t.style.transform = `translate3d(${r.x}px,0,0)`));
-      });
-    }
 
     // statement words
     if (words.length) {
@@ -178,6 +155,14 @@
       testi.classList.remove("is-dragging");
     });
   }
+
+  /* ---------- Plans: WhatsApp CTA (demo) ---------- */
+  document.querySelectorAll("[data-plan]").forEach((a) =>
+    a.addEventListener("click", (e) => {
+      e.preventDefault();
+      FX.toast(`Demo: abriria o WhatsApp sobre o plano ${a.dataset.plan} 💬`);
+    })
+  );
 
   /* ---------- FAQ: only one open ---------- */
   document.querySelectorAll(".faq details").forEach((d) =>
