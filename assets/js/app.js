@@ -1142,15 +1142,15 @@
     const badgeFor = { atividades: pendingCount };
     return `
       <div class="shell">
-        <svg class="goo-defs" aria-hidden="true"><filter id="goo"><feGaussianBlur in="SourceGraphic" stdDeviation="5" result="b" /><feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -10" result="g" /><feComposite in="SourceGraphic" in2="g" operator="atop" /></filter></svg>
+        <svg class="goo-defs" aria-hidden="true"><filter id="goo" x="-60%" y="-30%" width="220%" height="160%"><feGaussianBlur in="SourceGraphic" stdDeviation="7" result="b" /><feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 26 -11" result="g" /><feComposite in="SourceGraphic" in2="g" operator="atop" /></filter></svg>
         <aside class="side ${sideHover ? "is-open" : ""}">
           <a class="side__brand" href="#/inicio"><span class="side__logo" data-logo></span><div><b>How You Doing?</b><small>${esc(db.settings.schoolName)}</small></div></a>
           <nav class="side__nav">
-            <span class="side__goo" aria-hidden="true"><i class="side__blob side__blob--tail"></i><i class="side__drop"></i><i class="side__drop"></i><i class="side__blob side__blob--head"></i></span>
+            <span class="side__goo" aria-hidden="true"><i class="side__blob side__blob--tail"></i><i class="side__drop"></i><i class="side__drop"></i><i class="side__drop"></i><i class="side__drop"></i><i class="side__splash"></i><i class="side__splash"></i><i class="side__blob side__blob--head"></i></span>
             ${nav.map(([k, l, ic]) => `<a href="#/${k}" class="side__link ${active === k ? "is-on" : ""}">${icon(ic)}<span>${l}</span>${badgeFor[k] && m.role !== "admin" ? `<em>${badgeFor[k]}</em>` : ""}</a>`).join("")}
           </nav>
           ${m.role === "student" ? (() => { const lv = xpLevel(m.xp); return `<div class="side__promo"><b>Nível ${lv.lvl}</b><div class="xp__bar"><i style="--w:${lv.pct}%"></i></div><small>${m.xp} XP · 🔥 ${m.streak || 0} dias</small></div>`; })()
-            : m.role === "teacher" ? `<div class="side__promo side__promo--tip"><b>Dica ✨</b><small>Fixe avisos importantes no mural para eles aparecerem no topo para os alunos.</small></div>` : ""}
+            : ""}
           <div class="side__user ${page === "perfil" ? "is-on" : ""}">
             <a href="#/perfil" class="side__me" title="Meu perfil">${avatar(m)}<div><b>${esc(m.name)}</b><small>${ROLE_LABEL[m.role]} · ver perfil</small></div></a>
             <button class="icon-btn" data-action="logout" title="Sair">${icon("logout")}</button>
@@ -1159,15 +1159,7 @@
         <div class="side-overlay" data-action="close-side"></div>
         <main class="main">
           ${viewing ? `<div class="viewas">${icon("eye")} Você está vendo a plataforma como <b>${esc(m.name)}</b> (${ROLE_LABEL[m.role]}) <button class="btn btn--sm btn--butter" data-action="exit-view-as">Voltar ao admin</button></div>` : ""}
-          <header class="top">
-            <button class="icon-btn top__burger" data-action="open-side" aria-label="Menu">${icon("menu")}</button>
-            <div class="top__crumbs"><span class="muted">${ROLE_LABEL[m.role]}</span> / <b>${pageLabel(m.role, active)}</b></div>
-            <div class="top__right">
-              <a href="index.html" class="top__link">${icon("globe")}<span>Ver site</span></a>
-              <button class="top__link" data-action="logout">${icon("swap")}<span>Trocar perfil</span></button>
-              <a href="#/perfil" class="top__me" title="Meu perfil">${avatar(m, "av--sm")}</a>
-            </div>
-          </header>
+          <button class="icon-btn top__burger" data-action="open-side" aria-label="Abrir menu">${icon("menu")}</button>
           <div class="content">${content}</div>
         </main>
       </div>`;
@@ -1190,27 +1182,64 @@
     const links = [...nav.querySelectorAll(".side__link")];
     const idx = links.findIndex((l) => l.classList.contains("is-on"));
     const goo = nav.querySelector(".side__goo");
-    const parts = [...goo.children];
     if (idx < 0) { goo.style.opacity = 0; lastNavIdx = null; return; }
     const to = links[idx];
     const from = lastNavIdx != null && lastNavIdx !== idx ? links[lastNavIdx] : null;
     lastNavIdx = idx;
-    const H = to.offsetHeight;
-    const place = (y) => parts.forEach((el) => {
-      const drop = el.classList.contains("side__drop");
-      el.style.top = (drop ? y + H / 2 - 9 : y) + "px";
-      if (!drop) el.style.height = H + "px";
-    });
-    const still = !from || document.documentElement.dataset.motion === "off" || FX.reduceMotion;
-    parts.forEach((el) => el.classList.add("no-anim"));
-    place(still ? to.offsetTop : from.offsetTop);
+    const T = to.offsetTop, H = to.offsetHeight;
+    const head = goo.querySelector(".side__blob--head");
+    const tail = goo.querySelector(".side__blob--tail");
+    const drops = [...goo.querySelectorAll(".side__drop")];
+    const splash = [...goo.querySelectorAll(".side__splash")];
+    [head, tail].forEach((el) => { el.style.top = T + "px"; el.style.height = H + "px"; });
+    [...drops, ...splash].forEach((el) => { el.style.top = T + H / 2 + "px"; });
     goo.style.opacity = 1;
+    const still = !from || document.documentElement.dataset.motion === "off" || FX.reduceMotion || !head.animate;
     if (still) return;
-    goo.offsetHeight; // reflow
-    parts.forEach((el) => el.classList.remove("no-anim"));
+
+    const dy = from.offsetTop - T; // where the liquid starts, relative to the target
+    const dir = Math.sign(dy) || 1;
+    const dist = Math.abs(dy);
+    const D = Math.min(1500, 900 + dist * 1.6); // longer trips take a bit longer
+    const ease = "cubic-bezier(0.65, 0, 0.35, 1)";
+    const k = (o, y, sx = 1, sy = 1) => ({ offset: o, transform: `translateY(${y}px) scale(${sx}, ${sy})` });
+
+    // old item keeps light text while the liquid drains out of it
+    from.classList.add("was-on");
     nav.classList.add("is-moving");
-    place(to.offsetTop);
-    setTimeout(() => nav.classList.remove("is-moving"), 700);
+
+    // head: pulls away, stretches thin along the way, lands with a jelly wobble
+    head.animate([
+      k(0, dy), k(0.12, dy + dir * -4, 1.04, 0.92), k(0.55, dy * 0.12, 0.78, 1.32),
+      k(0.7, 0, 1.12, 0.82), k(0.8, 0, 0.94, 1.08), k(0.9, 0, 1.03, 0.97), k(1, 0),
+    ], { duration: D, easing: ease });
+    // tail: stays a moment, necks down and gets sucked into the head
+    tail.animate([
+      k(0, dy), k(0.25, dy, 0.85, 1), k(0.7, dy * 0.25, 0.42, 1.1), k(1, 0, 0.5, 0.6),
+    ], { duration: D, easing: "cubic-bezier(0.7, 0, 0.3, 1)" });
+    // droplets: a trail that stretches between both ends
+    drops.forEach((el, i) => {
+      const lag = 0.1 + i * 0.09;
+      el.animate([
+        { offset: 0, transform: `translateY(${dy}px) scale(0.4)` },
+        { offset: lag, transform: `translateY(${dy}px) scale(1)` },
+        { offset: Math.min(0.62 + i * 0.07, 0.92), transform: `translateY(${dy * (0.18 - i * 0.02)}px) scale(${1 - i * 0.12})` },
+        { offset: 1, transform: "translateY(0) scale(0.3)" },
+      ], { duration: D, easing: ease });
+    });
+    // splash: two drops jump out on arrival and fall back in
+    splash.forEach((el, i) => {
+      const x = (i ? 1 : -1) * 34;
+      el.animate([
+        { offset: 0, transform: "translate(0, 0) scale(0)" },
+        { offset: 0.66, transform: "translate(0, 0) scale(0)" },
+        { offset: 0.78, transform: `translate(${x}px, ${-dir * 22}px) scale(1)` },
+        { offset: 0.92, transform: `translate(${x * 0.6}px, 0) scale(0.6)` },
+        { offset: 1, transform: "translate(0, 0) scale(0)" },
+      ], { duration: D, easing: "ease-out" });
+    });
+    setTimeout(() => from.classList.remove("was-on"), D * 0.3);
+    setTimeout(() => nav.classList.remove("is-moving"), D);
   }
 
   /* ---------------- login ---------------- */
