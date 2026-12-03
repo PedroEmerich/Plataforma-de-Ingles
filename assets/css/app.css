@@ -794,3 +794,11 @@ html[data-theme="dark"] .side__goo { filter: url(#goo) drop-shadow(3px 3px 0 #00
   }
   .content { padding-top: 72px; }
 }
+
+/* ---------- mobile overflow guards ---------- */
+.content > *, .grid-2 > *, .tiles > *, .with-aside > *, .profile-grid > * { min-width: 0; }
+.act-detail__head { flex-wrap: wrap; }
+@media (max-width: 900px) {
+  .grid-2, .grid-2--wide { grid-template-columns: minmax(0, 1fr); }
+  .act-detail__head > div { flex-basis: 100%; }
+}
