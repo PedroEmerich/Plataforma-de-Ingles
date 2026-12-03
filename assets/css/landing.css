@@ -635,3 +635,10 @@ path.star { d: path("M0,-10 C1.2,-2.4 2.4,-1.2 10,0 C2.4,1.2 1.2,2.4 0,10 C-1.2,
   .fc-star--1 { width: 42px; top: 14px; left: auto; right: 16px; }
   .fc-star--2 { width: 34px; bottom: 16px; right: 16px; }
 }
+
+/* iOS Safari pinta a barra de status com a cor de fundo do body:
+   cor = rosa do topo do hero; imagem creme cobre o resto da página. */
+body {
+  background-color: #fac9cd;
+  background-image: linear-gradient(var(--cream), var(--cream));
+}
