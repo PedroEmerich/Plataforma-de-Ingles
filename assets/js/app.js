@@ -971,19 +971,62 @@
       </section>`;
   };
 
+  // Past activity from before this demo's sample data (so tiers have something to show).
+  const HIST = {
+    "s-lucas": { tens: 6, delivered: 22, onTime: 18, listening: 4, speaking: 7, writing: 3, bestStreak: 21 },
+    "s-ana": { tens: 11, delivered: 30, onTime: 27, listening: 6, speaking: 9, writing: 8, bestStreak: 34 },
+    "s-mari": { tens: 14, delivered: 41, onTime: 39, listening: 12, speaking: 10, writing: 15, bestStreak: 40 },
+  };
+  const TIERS = [
+    { key: "bronze", label: "Bronze", medal: "🥉", xp: 50 },
+    { key: "silver", label: "Prata", medal: "🥈", xp: 100 },
+    { key: "gold", label: "Ouro", medal: "🥇", xp: 200 },
+    { key: "diamond", label: "Diamante", medal: "💎", xp: 400 },
+  ];
+  function achievements(m) {
+    const h = HIST[m.id] || {};
+    const subs = db.activities.map((a) => [a, a.submissions.find((x) => x.studentId === m.id)]).filter(([, x]) => x);
+    const count = (fn) => subs.filter(([a, x]) => fn(a, x)).length;
+    const n = {
+      tens: (h.tens || 0) + count((a, x) => x.grade === 10),
+      delivered: (h.delivered || 0) + subs.length,
+      onTime: (h.onTime || 0) + count((a, x) => x.at <= a.due),
+      listening: (h.listening || 0) + count((a) => a.type === "listening" || a.type === "video"),
+      speaking: (h.speaking || 0) + count((a, x) => a.type === "speaking" || (x.attachments || []).some((t) => t.kind === "audio")),
+      writing: (h.writing || 0) + count((a) => a.type === "writing" || a.type === "traducao"),
+      streak: Math.max(h.bestStreak || 0, m.streak || 0),
+      level: xpLevel(m.xp).lvl,
+    };
+    const fam = [
+      ["💯", "Nota máxima", "tens", [1, 5, 10, 25], (t) => `Tirar 10 em ${t} atividade${t > 1 ? "s" : ""}`],
+      ["✏️", "Mão na massa", "delivered", [1, 10, 25, 50], (t) => `Entregar ${t} atividade${t > 1 ? "s" : ""}`],
+      ["⏰", "Sempre no prazo", "onTime", [3, 10, 25, 50], (t) => `Entregar ${t} atividades no prazo`],
+      ["🔥", "On fire", "streak", [7, 30, 60, 100], (t) => `Estudar ${t} dias seguidos`],
+      ["🎧", "Good listener", "listening", [1, 5, 15, 30], (t) => `Entregar ${t} listening${t > 1 ? "s" : ""} ou vídeo${t > 1 ? "s" : ""}`],
+      ["🎙️", "Speaking star", "speaking", [1, 5, 15, 30], (t) => `Enviar ${t} áudio${t > 1 ? "s" : ""} falando inglês`],
+      ["📝", "Writer", "writing", [1, 5, 15, 30], (t) => `Entregar ${t} texto${t > 1 ? "s" : ""} ou traduç${t > 1 ? "ões" : "ão"}`],
+      ["🚀", "Level up", "level", [2, 5, 10, 20], (t) => `Chegar ao nível ${t}`],
+    ];
+    return fam.map(([emoji, title, key, steps, goal]) => {
+      const v = n[key];
+      const tier = steps.filter((t) => v >= t).length; // 0..4
+      const next = steps[tier];
+      const prev = tier ? steps[tier - 1] : 0;
+      return { emoji, title, v, tier, next, goal: next ? goal(next) : goal(steps[3]), pct: next ? Math.min(100, ((v - prev) / (next - prev)) * 100) : 100 };
+    });
+  }
+
   S.progresso = (m) => {
-    const acts = myActs(m);
-    const subs = acts.map((a) => subOf(a, m)).filter(Boolean);
     const lv = xpLevel(m.xp);
-    let quiz = null;
-    try { quiz = JSON.parse(localStorage.getItem("hyd-quiz-result")); } catch (e) {}
-    const badges = [
-      ["🌱", "Primeiro passo", "Entrou na plataforma", true],
-      ["✏️", "Primeira entrega", "Entregou uma atividade", subs.length > 0],
-      ["🔥", "Uma semana on fire", "7 dias seguidos", (m.streak || 0) >= 7],
-      ["💯", "Nota máxima", "Tirou 10 em uma atividade", subs.some((s) => s.grade === 10)],
-      ["🎧", "Good listener", "Entregou um listening", acts.some((a) => a.type === "listening" && subOf(a, m))],
-      ["🏆", "Nível 5", "Chegou a 2000 XP", m.xp >= 2000],
+    const ach = achievements(m);
+    const medals = ach.reduce((k, a) => k + a.tier, 0);
+    const rules = [
+      ["📤", "Entregar uma atividade", "valor da atividade (50–100 XP)"],
+      ["⏰", "Entregar no prazo", "+20% de bônus"],
+      ["✅", "Nota da correção", "nota × 5 (até +50 XP)"],
+      ["💯", "Tirar 10", "+25 XP extra"],
+      ["🔥", "Dia de estudo seguido", "+10 XP · a cada 7 dias +50"],
+      ["🏅", "Subir uma medalha", "🥉 +50 · 🥈 +100 · 🥇 +200 · 💎 +400"],
     ];
     return `
       ${pageHead("Meu progresso", "Cada atividade conta. Keep going! 💪")}
@@ -995,19 +1038,28 @@
           <div>
             <h3>${m.xp} XP</h3>
             <p class="muted">Faltam <b>${500 - lv.cur} XP</b> para o nível ${lv.lvl + 1}.</p>
-            <p class="muted small">Cada atividade entregue vale XP. Atividades corrigidas com nota alta valem bônus!</p>
+            <p class="muted small">🏅 ${medals} medalha${medals !== 1 ? "s" : ""} conquistada${medals !== 1 ? "s" : ""}</p>
           </div>
         </section>
         <section class="card">
-          <div class="card__head"><h3>Teste de nível</h3></div>
-          ${quiz ? `<div class="quiz-result"><span class="quiz-result__level retro">${esc(quiz.level)}</span><p>Você acertou <b>${quiz.score}/10</b> no teste do site em ${fmtDate(quiz.at)}.</p><a href="index.html#teste" class="btn btn--white btn--sm">Refazer teste</a></div>`
-          : `<div class="quiz-result"><p>Você ainda não fez o teste de nível do site.</p><a href="index.html#teste" class="btn btn--sm">Fazer agora ✦</a></div>`}
+          <div class="card__head"><h3>Como ganhar XP</h3></div>
+          <ul class="xp-rules">${rules.map(([e, t, v]) => `<li><span>${e}</span><b>${t}</b><em>${v}</em></li>`).join("")}</ul>
         </section>
       </div>
       <section class="card">
-        <div class="card__head"><h3>Conquistas</h3><span class="muted small">${badges.filter((b) => b[3]).length}/${badges.length}</span></div>
-        <div class="badges">${badges.map(([e, t, d, on]) => `
-          <div class="badge ${on ? "is-on" : ""}" data-tilt="12"><span>${e}</span><b>${t}</b><small>${d}</small></div>`).join("")}
+        <div class="card__head"><h3>Conquistas</h3><span class="muted small">${medals}/${ach.length * 4} medalhas</span></div>
+        <div class="badges">${ach.map((a) => {
+          const t = a.tier ? TIERS[a.tier - 1] : null;
+          return `
+          <div class="badge ${a.tier ? `is-on badge--${t.key}` : ""}">
+            <div class="badge__icon"><span>${a.emoji}</span>${t ? `<i class="badge__medal" title="${t.label}">${t.medal}</i>` : ""}</div>
+            <b>${a.title}</b>
+            <small class="badge__tier">${t ? (a.next ? t.label : `${t.label} · nível máximo!`) : "Bloqueada"}</small>
+            <div class="badge__bar"><i style="width:${a.pct}%"></i></div>
+            <small>${a.next ? `Próximo: ${a.goal} <span class="badge__count">(${a.v}/${a.next})</span>` : "Você completou todos os níveis 🎉"}</small>
+            <div class="badge__pips">${TIERS.map((x, i) => `<i class="${i < a.tier ? "on" : ""}" title="${x.label}"></i>`).join("")}</div>
+          </div>`;
+        }).join("")}
         </div>
       </section>`;
   };
@@ -1961,7 +2013,7 @@
       s.grade = Math.max(0, Math.min(10, +data.grade));
       s.feedback = data.feedback.trim();
       const st = user(s.studentId);
-      if (isFirst) st.xp += Math.round(s.grade * 5);
+      if (isFirst) st.xp += Math.round(s.grade * 5) + (s.grade === 10 ? 25 : 0);
       log(`corrigiu a entrega de ${st.name} em “${a.title}” (nota ${s.grade})`);
       commit();
       FX.toast(`Nota ${s.grade} enviada para ${first(st.name)} ✅`);
@@ -1973,12 +2025,14 @@
       if (recorder && recorder.state === "recording") return FX.toast("Pare a gravação antes de entregar 🎙️");
       const attachments = await savePending();
       a.submissions.push({ studentId: m.id, at: Date.now(), answer: data.answer.trim(), grade: null, feedback: "", attachments });
-      m.xp += a.points * 5;
+      const onTime = Date.now() <= a.due;
+      const gained = Math.round(a.points * 5 * (onTime ? 1.2 : 1));
+      m.xp += gained;
       log(`entregou “${a.title}”`);
       closeModal();
       commit();
       if (document.documentElement.dataset.motion !== "off") FX.confetti(90);
-      FX.toast(`Entregue! +${a.points * 5} XP 🎉`);
+      FX.toast(`Entregue! +${gained} XP${onTime ? " (bônus no prazo ⏰)" : ""} 🎉`);
     },
     student(f, data) {
       const role = data.role || "student";
