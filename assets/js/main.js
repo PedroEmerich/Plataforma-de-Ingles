@@ -194,6 +194,26 @@
   }
   document.querySelector("[data-to-top]")?.addEventListener("click", () => window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" }));
 
+  /* ---------- Mobile carousels: dots ---------- */
+  document.querySelectorAll("[data-swipe]").forEach((track) => {
+    const items = [...track.children];
+    const dots = document.createElement("div");
+    dots.className = "swipe-dots";
+    dots.innerHTML = items.map(() => "<i></i>").join("");
+    track.after(dots);
+    const marks = [...dots.children];
+    const sync = () => {
+      const x = track.scrollLeft + 20;
+      let idx = 0;
+      items.forEach((it, i) => { if (it.offsetLeft - track.offsetLeft <= x + it.offsetWidth / 2) idx = i; });
+      if (track.scrollLeft + track.clientWidth >= track.scrollWidth - 4) idx = items.length - 1;
+      marks.forEach((m, i) => m.classList.toggle("on", i === idx));
+    };
+    marks.forEach((m, i) => m.addEventListener("click", () => track.scrollTo({ left: items[i].offsetLeft - track.offsetLeft - 20, behavior: "smooth" })));
+    track.addEventListener("scroll", () => requestAnimationFrame(sync), { passive: true });
+    sync();
+  });
+
   /* ---------- FAQ: only one open ---------- */
   document.querySelectorAll(".faq details").forEach((d) =>
     d.addEventListener("toggle", () => {

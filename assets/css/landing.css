@@ -439,9 +439,10 @@ path.star { d: path("M0,-10 C1.2,-2.4 2.4,-1.2 10,0 C2.4,1.2 1.2,2.4 0,10 C-1.2,
 .fc-star--2 { width: 44px; bottom: 40px; right: 10%; animation: spin 9s linear infinite reverse; }
 
 /* ---------- FOOTER ---------- */
-.footer { position: relative; background: var(--ink); color: #f5d9de; padding: 40px 0 28px; margin-top: 60px; overflow: hidden; }
-.footer__wave { position: absolute; left: 0; top: -1px; width: 100%; height: 70px; transform: scaleY(-1); fill: var(--cream); }
-.footer__top { position: relative; display: grid; grid-template-columns: 1.4fr 1fr; gap: 48px; align-items: end; padding-top: 60px; }
+.footer { position: relative; background: var(--ink); color: #f5d9de; padding: 40px 0 28px; margin-top: 90px; overflow-x: clip; }
+.footer__wave { position: absolute; left: 0; top: -69px; width: 100%; height: 70px; fill: var(--ink); display: block; }
+.footer__top { position: relative; display: grid; grid-template-columns: 1.4fr 1fr; gap: 48px; align-items: end; padding-top: 20px; }
+.footer__lead { margin: 14px 0 0; max-width: 520px; color: #f5d9de; opacity: 0.85; line-height: 1.5; }
 .footer__logo { display: block; width: 84px; margin-bottom: 18px; }
 .footer__say h3 { color: var(--white); font-size: clamp(1.8rem, 3.6vw, 2.8rem); line-height: 1.1; font-weight: 800; }
 .footer__say h3 .retro { color: var(--pink); }
@@ -451,7 +452,7 @@ path.star { d: path("M0,-10 C1.2,-2.4 2.4,-1.2 10,0 C2.4,1.2 1.2,2.4 0,10 C-1.2,
 .footer h4 { color: var(--butter); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 14px; }
 .footer__cols a { display: block; width: fit-content; padding: 4px 0; transition: color 0.2s, transform 0.2s var(--ease-spring); }
 .footer__cols a:hover { color: var(--butter); transform: translateX(6px); }
-.footer__stage { position: relative; margin-top: clamp(30px, 6vw, 70px); }
+.footer__stage { position: relative; margin-top: clamp(30px, 6vw, 70px); overflow-x: clip; }
 .footer__word {
   font-family: var(--font-retro); font-size: clamp(2.3rem, 10.9vw, 14rem); line-height: 0.9; text-align: center; white-space: nowrap;
   color: var(--coral); letter-spacing: -0.01em; user-select: none; padding-bottom: 0.08em;
@@ -574,16 +575,49 @@ path.star { d: path("M0,-10 C1.2,-2.4 2.4,-1.2 10,0 C2.4,1.2 1.2,2.4 0,10 C-1.2,
   .levels__grid, .plans__grid { grid-template-columns: 1fr; }
   .footer__top { grid-template-columns: 1fr; gap: 32px; }
 }
+.swipe-dots { display: none; }
+@media (max-width: 700px) {
+  /* ---------- mobile: swipeable carousels instead of long stacks ---------- */
+  [data-swipe] {
+    display: flex !important; flex-direction: row !important; gap: 14px; overflow-x: auto; overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory; scroll-padding: 0 20px; padding: 22px 20px 18px !important; margin: 0 -20px;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  [data-swipe]::-webkit-scrollbar { display: none; }
+  [data-swipe] > * { flex: 0 0 84% !important; scroll-snap-align: start; min-width: 0; }
+  [data-swipe] > .reveal { opacity: 1; transform: none; }
+  .swipe-dots { display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 6px; }
+  .swipe-dots i { width: 8px; height: 8px; border-radius: 99px; background: var(--line); border: 1.5px solid var(--ink); transition: width 0.3s var(--ease-out), background 0.3s; }
+  .swipe-dots i.on { width: 26px; background: var(--coral); }
+  .swipe-hint { display: block; text-align: center; font-size: 0.8rem; color: var(--muted); margin-top: 10px; }
+  .method__track { margin: 0; padding: 22px 20px 18px !important; transform: none !important; }
+  .method__track .step { min-height: 380px; }
+  .levels__grid .level-card, .plans__grid .plan { height: auto; }
+  .plans__grid { padding-top: 30px !important; }
+  .plan--featured { box-shadow: 6px 6px 0 var(--ink); }
+  .stats { grid-template-columns: repeat(3, 1fr) !important; gap: 10px; }
+  .stat strong { font-size: 1.6rem; }
+  .stat span { font-size: 0.74rem; line-height: 1.3; display: block; }
+  /* platform mock: even cards */
+  .mock__side { padding: 12px 8px; gap: 10px; }
+  .mock__side span { width: 34px; }
+  .mock__side i { width: 28px; height: 28px; border-radius: 9px; }
+  .mock__main { padding: 14px; gap: 10px; }
+  .mock__hi { font-size: 1.05rem; }
+  .mock__row { gap: 8px; }
+  .mock__card { padding: 10px 8px; min-height: 76px; display: flex; flex-direction: column; justify-content: space-between; }
+  .mock__card b { font-size: 1.15rem; white-space: nowrap; }
+  .mock__card small { font-size: 0.66rem; line-height: 1.2; }
+  .mock__post p, .mock__task { font-size: 0.78rem; }
+}
 @media (max-width: 700px) {
   .nav__name { display: none; }
   .nav__actions > .btn { padding: 0.65em 0.9em; font-size: 0.82rem; }
   .hero__visual { height: 380px; }
   .call-card { left: 0; right: 0; }
   .bubble--1 { left: 0; top: 0; }
-  .stats { grid-template-columns: 1fr; }
   .method { height: auto; }
   .method__sticky { position: relative; height: auto; padding: 80px 0; }
-  .method__track { flex-direction: column; padding: 0 20px; transform: none !important; }
   .step { flex: none; min-height: 0; }
   .method__bar { display: none; }
   .photo-sticker { left: -6px; }
