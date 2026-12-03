@@ -590,6 +590,8 @@ path.star { d: path("M0,-10 C1.2,-2.4 2.4,-1.2 10,0 C2.4,1.2 1.2,2.4 0,10 C-1.2,
   .swipe-hint { display: block; text-align: center; font-size: 0.8rem; color: var(--muted); margin-top: 10px; }
   .method__track { margin: 0; padding: 22px 20px 18px !important; transform: none !important; }
   .method__track .step { min-height: 380px; }
+  .method__track .step h3 { font-size: clamp(1.5rem, 6.6vw, 1.85rem); line-height: 1.12; text-wrap: balance; hyphens: none; }
+  @media (max-width: 360px) { .method__track .step { padding: 24px; } .method__track .step h3 { font-size: 1.25rem; } }
   .levels__grid .level-card, .plans__grid .plan { height: auto; }
   .plans__grid { padding-top: 30px !important; }
   .plan--featured { box-shadow: 6px 6px 0 var(--ink); }
