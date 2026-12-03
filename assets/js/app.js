@@ -1541,7 +1541,7 @@
   function render() {
     const m = me();
     applyPrefs(m);
-    if (!m) { renderLogin(); return; }
+    if (!m) { document.body.classList.remove("side-open"); renderLogin(); return; }
     const h = location.hash.replace(/^#\/?/, "") || "inicio";
     const [page, param] = h.split("/");
     const views = VIEWS[m.role];
@@ -1589,6 +1589,7 @@
       FX.toast(`Bem-vindo(a), ${first(user(el.dataset.id).name)}! ✨`);
     },
     logout() {
+      document.body.classList.remove("side-open");
       session = {};
       saveSession();
       location.hash = "";

@@ -554,7 +554,10 @@ input:focus, textarea:focus, select:focus { border-color: var(--coral); box-shad
 @media (max-width: 900px) {
   .shell { grid-template-columns: 1fr; }
   .side {
-    position: fixed; left: 0; top: 0; bottom: 0; width: 280px; transform: translateX(-105%);
+    position: fixed; left: 0; top: 0; bottom: auto; width: 280px; transform: translateX(-105%);
+    /* svh = altura com a barra do Safari visível: rodapé do menu nunca fica atrás dela */
+    height: 100vh; height: 100svh; overflow-y: auto; overscroll-behavior: contain;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
     transition: transform 0.4s var(--ease-out); box-shadow: 20px 0 60px -20px rgba(42, 18, 22, 0.4);
   }
   .side-open .side { transform: none; }
