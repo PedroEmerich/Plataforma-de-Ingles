@@ -39,6 +39,10 @@
   const YEARS = [2026, 2027, 2028];
 
   const ICONS = {
+    edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/>',
+    chevron: '<path d="m9 6 6 6-6 6"/>',
+    pause: '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>',
+    play: '<path d="M7 5v14l12-7z"/>',
     image: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>',
     camera: '<path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/>',
     mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
@@ -499,36 +503,6 @@
       <div class="feed">${sorted.length ? sorted.map((p) => postCard(p, viewer)).join("") : empty("Nenhum aviso por aqui ainda.", "📭")}</div>`;
   }
 
-  function muralAside(all, classes) {
-    const pinned = all.filter((p) => p.pinned).sort((a, b) => b.createdAt - a.createdAt);
-    const recent = [...all].sort((a, b) => b.createdAt - a.createdAt).slice(0, 4);
-    const comments = all.reduce((n, p) => n + p.comments.length, 0);
-    const reacts = all.reduce((n, p) => n + Object.values(p.reactions).reduce((k, l) => k + l.length, 0), 0);
-    return `
-      <aside class="with-aside__side">
-        <section class="card">
-          <div class="card__head"><h3>📌 Fixados</h3></div>
-          ${pinned.length ? `<ul class="aside-list">${pinned.map((p) => `<li><b>${esc(user(p.authorId).name)}</b><p>${esc(p.body.slice(0, 90))}${p.body.length > 90 ? "…" : ""}</p></li>`).join("")}</ul>` : '<p class="muted small">Nenhum aviso fixado.</p>'}
-        </section>
-        <section class="card">
-          <div class="card__head"><h3>Canais</h3></div>
-          <ul class="aside-list aside-list--rows">
-            <li><span>📢 Canal geral</span><b>${all.filter((p) => !p.classId).length}</b></li>
-            ${classes.map((c) => `<li><span>${esc(c.name)} <small class="muted">${c.year}</small></span><b>${all.filter((p) => p.classId === c.id).length}</b></li>`).join("")}
-          </ul>
-        </section>
-        <section class="card aside-stats">
-          <div><strong>${all.length}</strong><span>avisos</span></div>
-          <div><strong>${comments}</strong><span>comentários</span></div>
-          <div><strong>${reacts}</strong><span>reações</span></div>
-        </section>
-        <section class="card">
-          <div class="card__head"><h3>Atividade recente</h3></div>
-          <ul class="aside-list">${recent.map((p) => `<li class="aside-row">${avatar(user(p.authorId), "av--xs")}<span><b>${esc(first(user(p.authorId).name))}</b> postou <span class="muted">${rel(p.createdAt)}</span></span></li>`).join("")}</ul>
-        </section>
-      </aside>`;
-  }
-
   /* ==========================================================
      PROFILE (all roles)
      ========================================================== */
@@ -783,11 +757,16 @@
     else if (ui.feed !== "all") posts = posts.filter((p) => p.classId === ui.feed);
     return `
       ${pageHead("Mural de avisos", "Comunique-se com todos os alunos ou com uma turma específica.")}
-      <div class="with-aside">
+      <div class="with-aside with-aside--solo">
         <div class="with-aside__main">${feedView(m, posts, { composer: true, filters: [["all", "Tudo"], ["general", "📢 Canal geral"], ...db.classes.map((c) => [c.id, c.name])] })}</div>
-        ${muralAside(db.posts, db.classes)}
       </div>`;
   };
+
+  const studentStats = (u) => ({
+    delivered: db.activities.filter((a) => a.submissions.some((s) => s.studentId === u.id)).length,
+    total: db.activities.filter((a) => a.classId === u.classId).length,
+  });
+  const activeTag = (u) => (u.active ? '<span class="status status--done">Ativo</span>' : '<span class="status status--pending">Inativo</span>');
 
   T.alunos = (m) => {
     const q = ui.q.trim().toLowerCase();
@@ -797,29 +776,70 @@
       <div class="search">${icon("search")}<input data-input="q" value="${esc(ui.q)}" placeholder="Buscar por nome ou e-mail..." /></div>
       <div class="card card--flush">
         <div class="table-wrap">
-          <table class="table">
-            <thead><tr><th>Aluno</th><th>Turma</th><th>Acesso</th><th>XP</th><th>Sequência</th><th>Entregas</th></tr></thead>
+          <table class="table table--students">
+            <thead><tr><th>Aluno</th><th>Turma</th><th>Acesso</th><th>Status</th><th>XP</th><th>Sequência</th><th>Entregas</th><th class="t-right">Ações</th></tr></thead>
             <tbody>
               ${list.map((u) => {
-                const delivered = db.activities.filter((a) => a.submissions.some((s) => s.studentId === u.id)).length;
-                const total = db.activities.filter((a) => a.classId === u.classId).length;
-                return `<tr>
-                  <td><div class="cell-user">${avatar(u, "av--sm")}<div><b>${esc(u.name)}</b><small>${esc(u.email)}</small></div></div></td>
-                  <td><select class="select-sm" data-change="move-student" data-user="${u.id}">
-                    <option value="">— Sem turma —</option>
-                    ${db.classes.map((c) => `<option value="${c.id}" ${u.classId === c.id ? "selected" : ""}>${esc(c.name)} · ${c.year}</option>`).join("")}
-                  </select></td>
+                const c = cls(u.classId);
+                const st = studentStats(u);
+                return `<tr class="is-link ${u.active ? "" : "is-off"}" data-action="student-detail" data-id="${u.id}" tabindex="0">
+                  <td><div class="cell-user">${avatar(u, "av--sm")}<div><b>${esc(u.name)}</b><small>${esc(u.email)}</small></div><span class="cell-chev">${icon("chevron")}</span></div></td>
+                  <td>${c ? `<span class="class-pill class-pill--${c.level}">${esc(c.name)}</span>` : '<span class="muted">Sem turma</span>'}</td>
                   <td>${accessTag(u)}</td>
+                  <td>${activeTag(u)}</td>
                   <td><b>${u.xp}</b></td>
                   <td>${u.streak ? `🔥 ${u.streak} dias` : '<span class="muted">—</span>'}</td>
-                  <td>${delivered}/${total}</td>
+                  <td>${st.delivered}/${st.total}</td>
+                  <td><div class="row-actions">
+                    <button class="icon-btn" data-action="edit-student" data-id="${u.id}" title="Editar">${icon("edit")}</button>
+                    <button class="icon-btn" data-action="toggle-student" data-id="${u.id}" title="${u.active ? "Inativar" : "Reativar"}">${icon(u.active ? "pause" : "play")}</button>
+                    <button class="icon-btn icon-btn--danger" data-action="delete-student" data-id="${u.id}" title="${u.active ? "Inative o aluno para poder excluir" : "Excluir"}" ${u.active ? "disabled" : ""}>${icon("trash")}</button>
+                  </div></td>
                 </tr>`;
-              }).join("") || `<tr><td colspan="5">${empty("Nenhum aluno encontrado.", "🔍")}</td></tr>`}
+              }).join("") || `<tr><td colspan="8">${empty("Nenhum aluno encontrado.", "🔍")}</td></tr>`}
             </tbody>
           </table>
         </div>
       </div>`;
   };
+
+  function studentDetail(u) {
+    const c = cls(u.classId);
+    const st = studentStats(u);
+    const row = (label, val) => `<div class="info-item"><small>${label}</small><span>${val}</span></div>`;
+    return `
+      <div class="sd-head">${avatar(u, "av--lg")}<div><h3>${esc(u.name)}</h3><p class="muted">${esc(u.email)}</p></div></div>
+      <div class="info-grid">
+        ${row("Turma", c ? `${esc(c.name)} · ${c.year}` : '<span class="muted">Sem turma</span>')}
+        ${row("Nível", c ? levelTag(c.level) : '<span class="muted">—</span>')}
+        ${row("Acesso", accessTag(u))}
+        ${row("Status", activeTag(u))}
+        ${row("XP", `<b>${u.xp}</b>`)}
+        ${row("Sequência", u.streak ? `🔥 ${u.streak} dias` : "—")}
+        ${row("Entregas", `${st.delivered}/${st.total}`)}
+        ${row("WhatsApp", u.phone ? esc(u.phone) : '<span class="muted">—</span>')}
+        ${row("Na plataforma desde", fmtDate(u.joinedAt))}
+      </div>
+      <div class="sd-actions">
+        <button class="btn btn--danger-ghost btn--sm" data-action="delete-student" data-id="${u.id}" ${u.active ? 'disabled title="Inative o aluno para poder excluir"' : ""}>${icon("trash")} Excluir</button>
+        <button class="btn btn--ghost btn--sm" data-action="toggle-student" data-id="${u.id}">${icon(u.active ? "pause" : "play")} ${u.active ? "Inativar" : "Reativar"}</button>
+        <button class="btn btn--sm" data-action="edit-student" data-id="${u.id}">${icon("edit")} Editar</button>
+      </div>
+      ${u.active ? '<p class="muted small sd-note">Para excluir, primeiro inative o aluno.</p>' : ""}`;
+  }
+  function studentEdit(u) {
+    return `
+      <form class="form" data-form="edit-student" data-id="${u.id}">
+        <div class="sd-head">${avatar(u, "av--lg")}<div><h3>Editar aluno</h3><p class="muted">Altere os dados e salve.</p></div></div>
+        <label class="field"><span>Nome completo</span><input name="name" value="${esc(u.name)}" required maxlength="80" /></label>
+        <label class="field"><span>E-mail de acesso</span><input type="email" name="email" value="${esc(u.email)}" required /></label>
+        <div class="form__row">
+          <label class="field"><span>Turma</span><select name="classId"><option value="">— Sem turma —</option>${db.classes.map((c) => `<option value="${c.id}" ${u.classId === c.id ? "selected" : ""}>${esc(c.name)} · ${c.year}</option>`).join("")}</select></label>
+          <label class="field"><span>WhatsApp</span><input name="phone" value="${esc(u.phone || "")}" inputmode="tel" placeholder="(00) 00000-0000" /></label>
+        </div>
+        <div class="form__actions"><button type="button" class="btn btn--ghost" data-action="student-detail" data-id="${u.id}">Cancelar</button><button class="btn">Salvar</button></div>
+      </form>`;
+  }
 
   /* ==========================================================
      STUDENT VIEWS
@@ -917,9 +937,8 @@
     const c = cls(m.classId);
     return `
       ${pageHead("Mural", "Avisos da escola e da sua turma.")}
-      <div class="with-aside">
+      <div class="with-aside with-aside--solo">
         <div class="with-aside__main">${feedView(m, posts, { filters: [["all", "Tudo"], ["general", "📢 Canal geral"], ...(c ? [["class", c.name]] : [])] })}</div>
-        ${muralAside(db.posts.filter((p) => !p.classId || p.classId === m.classId), c ? [c] : [])}
       </div>`;
   };
 
@@ -952,19 +971,62 @@
       </section>`;
   };
 
+  // Past activity from before this demo's sample data (so tiers have something to show).
+  const HIST = {
+    "s-lucas": { tens: 6, delivered: 22, onTime: 18, listening: 4, speaking: 7, writing: 3, bestStreak: 21 },
+    "s-ana": { tens: 11, delivered: 30, onTime: 27, listening: 6, speaking: 9, writing: 8, bestStreak: 34 },
+    "s-mari": { tens: 14, delivered: 41, onTime: 39, listening: 12, speaking: 10, writing: 15, bestStreak: 40 },
+  };
+  const TIERS = [
+    { key: "bronze", label: "Bronze", medal: "🥉", xp: 50 },
+    { key: "silver", label: "Prata", medal: "🥈", xp: 100 },
+    { key: "gold", label: "Ouro", medal: "🥇", xp: 200 },
+    { key: "diamond", label: "Diamante", medal: "💎", xp: 400 },
+  ];
+  function achievements(m) {
+    const h = HIST[m.id] || {};
+    const subs = db.activities.map((a) => [a, a.submissions.find((x) => x.studentId === m.id)]).filter(([, x]) => x);
+    const count = (fn) => subs.filter(([a, x]) => fn(a, x)).length;
+    const n = {
+      tens: (h.tens || 0) + count((a, x) => x.grade === 10),
+      delivered: (h.delivered || 0) + subs.length,
+      onTime: (h.onTime || 0) + count((a, x) => x.at <= a.due),
+      listening: (h.listening || 0) + count((a) => a.type === "listening" || a.type === "video"),
+      speaking: (h.speaking || 0) + count((a, x) => a.type === "speaking" || (x.attachments || []).some((t) => t.kind === "audio")),
+      writing: (h.writing || 0) + count((a) => a.type === "writing" || a.type === "traducao"),
+      streak: Math.max(h.bestStreak || 0, m.streak || 0),
+      level: xpLevel(m.xp).lvl,
+    };
+    const fam = [
+      ["💯", "Nota máxima", "tens", [1, 5, 10, 25], (t) => `Tirar 10 em ${t} atividade${t > 1 ? "s" : ""}`],
+      ["✏️", "Mão na massa", "delivered", [1, 10, 25, 50], (t) => `Entregar ${t} atividade${t > 1 ? "s" : ""}`],
+      ["⏰", "Sempre no prazo", "onTime", [3, 10, 25, 50], (t) => `Entregar ${t} atividades no prazo`],
+      ["🔥", "On fire", "streak", [7, 30, 60, 100], (t) => `Estudar ${t} dias seguidos`],
+      ["🎧", "Good listener", "listening", [1, 5, 15, 30], (t) => `Entregar ${t} listening${t > 1 ? "s" : ""} ou vídeo${t > 1 ? "s" : ""}`],
+      ["🎙️", "Speaking star", "speaking", [1, 5, 15, 30], (t) => `Enviar ${t} áudio${t > 1 ? "s" : ""} falando inglês`],
+      ["📝", "Writer", "writing", [1, 5, 15, 30], (t) => `Entregar ${t} texto${t > 1 ? "s" : ""} ou traduç${t > 1 ? "ões" : "ão"}`],
+      ["🚀", "Level up", "level", [2, 5, 10, 20], (t) => `Chegar ao nível ${t}`],
+    ];
+    return fam.map(([emoji, title, key, steps, goal]) => {
+      const v = n[key];
+      const tier = steps.filter((t) => v >= t).length; // 0..4
+      const next = steps[tier];
+      const prev = tier ? steps[tier - 1] : 0;
+      return { emoji, title, v, tier, next, goal: next ? goal(next) : goal(steps[3]), pct: next ? Math.min(100, ((v - prev) / (next - prev)) * 100) : 100 };
+    });
+  }
+
   S.progresso = (m) => {
-    const acts = myActs(m);
-    const subs = acts.map((a) => subOf(a, m)).filter(Boolean);
     const lv = xpLevel(m.xp);
-    let quiz = null;
-    try { quiz = JSON.parse(localStorage.getItem("hyd-quiz-result")); } catch (e) {}
-    const badges = [
-      ["🌱", "Primeiro passo", "Entrou na plataforma", true],
-      ["✏️", "Primeira entrega", "Entregou uma atividade", subs.length > 0],
-      ["🔥", "Uma semana on fire", "7 dias seguidos", (m.streak || 0) >= 7],
-      ["💯", "Nota máxima", "Tirou 10 em uma atividade", subs.some((s) => s.grade === 10)],
-      ["🎧", "Good listener", "Entregou um listening", acts.some((a) => a.type === "listening" && subOf(a, m))],
-      ["🏆", "Nível 5", "Chegou a 2000 XP", m.xp >= 2000],
+    const ach = achievements(m);
+    const medals = ach.reduce((k, a) => k + a.tier, 0);
+    const rules = [
+      ["📤", "Entregar uma atividade", "valor da atividade (50–100 XP)"],
+      ["⏰", "Entregar no prazo", "+20% de bônus"],
+      ["✅", "Nota da correção", "nota × 5 (até +50 XP)"],
+      ["💯", "Tirar 10", "+25 XP extra"],
+      ["🔥", "Dia de estudo seguido", "+10 XP · a cada 7 dias +50"],
+      ["🏅", "Subir uma medalha", "🥉 +50 · 🥈 +100 · 🥇 +200 · 💎 +400"],
     ];
     return `
       ${pageHead("Meu progresso", "Cada atividade conta. Keep going! 💪")}
@@ -976,19 +1038,28 @@
           <div>
             <h3>${m.xp} XP</h3>
             <p class="muted">Faltam <b>${500 - lv.cur} XP</b> para o nível ${lv.lvl + 1}.</p>
-            <p class="muted small">Cada atividade entregue vale XP. Atividades corrigidas com nota alta valem bônus!</p>
+            <p class="muted small">🏅 ${medals} medalha${medals !== 1 ? "s" : ""} conquistada${medals !== 1 ? "s" : ""}</p>
           </div>
         </section>
         <section class="card">
-          <div class="card__head"><h3>Teste de nível</h3></div>
-          ${quiz ? `<div class="quiz-result"><span class="quiz-result__level retro">${esc(quiz.level)}</span><p>Você acertou <b>${quiz.score}/10</b> no teste do site em ${fmtDate(quiz.at)}.</p><a href="index.html#teste" class="btn btn--white btn--sm">Refazer teste</a></div>`
-          : `<div class="quiz-result"><p>Você ainda não fez o teste de nível do site.</p><a href="index.html#teste" class="btn btn--sm">Fazer agora ✦</a></div>`}
+          <div class="card__head"><h3>Como ganhar XP</h3></div>
+          <ul class="xp-rules">${rules.map(([e, t, v]) => `<li><span>${e}</span><b>${t}</b><em>${v}</em></li>`).join("")}</ul>
         </section>
       </div>
       <section class="card">
-        <div class="card__head"><h3>Conquistas</h3><span class="muted small">${badges.filter((b) => b[3]).length}/${badges.length}</span></div>
-        <div class="badges">${badges.map(([e, t, d, on]) => `
-          <div class="badge ${on ? "is-on" : ""}" data-tilt="12"><span>${e}</span><b>${t}</b><small>${d}</small></div>`).join("")}
+        <div class="card__head"><h3>Conquistas</h3><span class="muted small">${medals}/${ach.length * 4} medalhas</span></div>
+        <div class="badges">${ach.map((a) => {
+          const t = a.tier ? TIERS[a.tier - 1] : null;
+          return `
+          <div class="badge ${a.tier ? `is-on badge--${t.key}` : ""}">
+            <div class="badge__icon"><span>${a.emoji}</span>${t ? `<i class="badge__medal" title="${t.label}">${t.medal}</i>` : ""}</div>
+            <b>${a.title}</b>
+            <small class="badge__tier">${t ? (a.next ? t.label : `${t.label} · nível máximo!`) : "Bloqueada"}</small>
+            <div class="badge__bar"><i style="width:${a.pct}%"></i></div>
+            <small>${a.next ? `Próximo: ${a.goal} <span class="badge__count">(${a.v}/${a.next})</span>` : "Você completou todos os níveis 🎉"}</small>
+            <div class="badge__pips">${TIERS.map((x, i) => `<i class="${i < a.tier ? "on" : ""}" title="${x.label}"></i>`).join("")}</div>
+          </div>`;
+        }).join("")}
         </div>
       </section>`;
   };
@@ -1641,6 +1712,26 @@
           <div class="form__actions"><button type="button" class="btn btn--ghost" data-action="close-modal">Cancelar</button><button class="btn">Criar usuário</button></div>
         </form>`);
     },
+    "student-detail"(el) { openModal("Aluno", studentDetail(user(el.dataset.id))); },
+    "edit-student"(el) { openModal("Aluno", studentEdit(user(el.dataset.id))); },
+    "toggle-student"(el) {
+      const u = user(el.dataset.id);
+      u.active = !u.active;
+      log(`${u.active ? "reativou" : "inativou"} o aluno ${u.name}`);
+      commit();
+      if (modalRoot.innerHTML.trim()) openModal("Aluno", studentDetail(u));
+      FX.toast(`${first(u.name)} ${u.active ? "reativado(a)" : "inativado(a)"}.`);
+    },
+    "delete-student"(el) {
+      const u = user(el.dataset.id);
+      if (u.active) return FX.toast("Inative o aluno antes de excluir.");
+      if (!confirm(`Excluir ${u.name} definitivamente? Essa ação não pode ser desfeita.`)) return;
+      db.users = db.users.filter((x) => x.id !== u.id);
+      log(`excluiu o aluno ${u.name}`);
+      closeModal();
+      commit();
+      FX.toast(`${first(u.name)} foi excluído(a).`);
+    },
     "toggle-user"(el) {
       const u = user(el.dataset.id);
       u.active = !u.active;
@@ -1833,6 +1924,16 @@
       persist();
       actions.login({ dataset: { id: u.id } });
     },
+    "edit-student"(f, data) {
+      const u = user(f.dataset.id);
+      const email = data.email.trim().toLowerCase();
+      if (db.users.some((x) => x.id !== u.id && x.email.toLowerCase() === email)) return FX.toast("Já existe alguém com esse e-mail.");
+      Object.assign(u, { name: data.name.trim(), email, classId: data.classId || null, phone: data.phone.trim() });
+      log(`editou os dados de ${u.name}`);
+      commit();
+      openModal("Aluno", studentDetail(u));
+      FX.toast("Dados do aluno salvos ✨");
+    },
     profile(f, data) {
       const m = me();
       if (!data.name.trim()) return FX.toast("O nome não pode ficar vazio.");
@@ -1912,7 +2013,7 @@
       s.grade = Math.max(0, Math.min(10, +data.grade));
       s.feedback = data.feedback.trim();
       const st = user(s.studentId);
-      if (isFirst) st.xp += Math.round(s.grade * 5);
+      if (isFirst) st.xp += Math.round(s.grade * 5) + (s.grade === 10 ? 25 : 0);
       log(`corrigiu a entrega de ${st.name} em “${a.title}” (nota ${s.grade})`);
       commit();
       FX.toast(`Nota ${s.grade} enviada para ${first(st.name)} ✅`);
@@ -1924,12 +2025,14 @@
       if (recorder && recorder.state === "recording") return FX.toast("Pare a gravação antes de entregar 🎙️");
       const attachments = await savePending();
       a.submissions.push({ studentId: m.id, at: Date.now(), answer: data.answer.trim(), grade: null, feedback: "", attachments });
-      m.xp += a.points * 5;
+      const onTime = Date.now() <= a.due;
+      const gained = Math.round(a.points * 5 * (onTime ? 1.2 : 1));
+      m.xp += gained;
       log(`entregou “${a.title}”`);
       closeModal();
       commit();
       if (document.documentElement.dataset.motion !== "off") FX.confetti(90);
-      FX.toast(`Entregue! +${a.points * 5} XP 🎉`);
+      FX.toast(`Entregue! +${gained} XP${onTime ? " (bônus no prazo ⏰)" : ""} 🎉`);
     },
     student(f, data) {
       const role = data.role || "student";
@@ -1976,7 +2079,7 @@
     if (link && !e.target.closest("a, button, input, select, form")) {
       location.hash = link.dataset.href;
     }
-    if (e.target.closest(".side__link")) document.body.classList.remove("side-open");
+    if (e.target.closest(".side__link, .side__me, .side__brand")) document.body.classList.remove("side-open");
   });
 
   document.addEventListener("keydown", (e) => {

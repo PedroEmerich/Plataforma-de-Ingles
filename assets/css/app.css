@@ -468,7 +468,7 @@ input:focus, textarea:focus, select:focus { border-color: var(--coral); box-shad
 .progress-card h3 { font-size: 2rem; font-weight: 800; }
 .progress-card p { margin: 6px 0 0; }
 .ring {
-  flex: 0 0 140px; height: 140px; border-radius: 50%; display: grid; place-items: center;
+  flex: 0 0 auto; width: 140px; height: 140px; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center;
   background: conic-gradient(var(--coral) calc(var(--p) * 1%), var(--surface-3) 0);
   animation: ring-in 1.2s var(--ease-out);
 }
@@ -802,3 +802,83 @@ html[data-theme="dark"] .side__goo { filter: url(#goo) drop-shadow(3px 3px 0 #00
   .grid-2, .grid-2--wide { grid-template-columns: minmax(0, 1fr); }
   .act-detail__head > div { flex-basis: 100%; }
 }
+
+/* ---------- students table + detail modal ---------- */
+.with-aside--solo { grid-template-columns: minmax(0, 1fr); }
+.t-right { text-align: right !important; }
+.class-pill { display: inline-block; padding: 4px 10px; border-radius: 99px; font-size: 0.8rem; font-weight: 700; background: var(--butter); color: var(--dark-ink); white-space: nowrap; }
+.class-pill--intermediate { background: var(--pink); }
+.class-pill--advanced { background: var(--coral); color: var(--on-accent); }
+.row-actions { display: flex; justify-content: flex-end; gap: 4px; }
+.row-actions .icon-btn { width: 34px; height: 34px; }
+.icon-btn--danger:hover:not(:disabled) { background: var(--coral-soft); color: var(--coral); }
+.icon-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+.table--students tr.is-off td:nth-last-child(-n + 2) { opacity: 1; }
+.cell-chev { display: none; margin-left: auto; color: var(--muted); }
+.sd-head { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+.sd-head h3 { font-size: 1.3rem; font-weight: 800; }
+.sd-head p { margin: 2px 0 0; word-break: break-all; }
+.info-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.info-item { padding: 12px 14px; border-radius: 14px; background: var(--surface-2); display: flex; flex-direction: column; gap: 6px; }
+.info-item small { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 700; }
+.sd-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+.sd-actions .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+.btn--danger-ghost { background: transparent; color: var(--coral); border-color: var(--coral); box-shadow: none; margin-right: auto; }
+.sd-note { text-align: right; margin: 10px 0 0; }
+@media (max-width: 760px) {
+  .table--students thead { display: none; }
+  .table--students td:not(:first-child) { display: none; }
+  .table--students td:first-child { padding: 14px 16px; }
+  .table--students .cell-chev { display: block; }
+  .table--students .cell-user > div { min-width: 0; }
+  .table--students .cell-user small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sd-actions { justify-content: stretch; }
+  .sd-actions .btn { flex: 1 1 auto; justify-content: center; }
+  .btn--danger-ghost { margin-right: 0; }
+  .sd-note { text-align: center; }
+  .info-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .info-item { padding: 10px 12px; }
+}
+
+/* ---------- progress: xp rules + tiered achievements ---------- */
+.xp-rules { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.xp-rules li { display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); font-size: 0.9rem; }
+.xp-rules li:first-child { border-top: 0; }
+.xp-rules em { font-style: normal; font-size: 0.8rem; color: var(--coral); font-weight: 700; text-align: right; }
+.badges { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.badge { gap: 6px; padding: 18px 14px 14px; }
+.badge__icon { position: relative; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-3); margin-bottom: 4px; }
+.badge__icon > span { font-size: 2rem; }
+.badge__medal { position: absolute; right: -8px; bottom: -6px; font-style: normal; font-size: 1.5rem; filter: drop-shadow(1px 2px 0 rgba(0, 0, 0, 0.25)); animation: medal-pop 0.6s var(--ease-spring); }
+@keyframes medal-pop { from { transform: scale(0) rotate(-40deg); } }
+.badge--bronze .badge__icon { background: linear-gradient(135deg, #f3c9a0, #cd7f32); }
+.badge--silver .badge__icon { background: linear-gradient(135deg, #f4f4f6, #a9adb5); }
+.badge--gold .badge__icon { background: linear-gradient(135deg, #fff1a8, #e9b13a); }
+.badge--diamond .badge__icon { background: linear-gradient(135deg, #d9f6ff, #7fc8f0); }
+.badge__tier { font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.68rem !important; }
+.badge--bronze .badge__tier { color: #b26a2a !important; }
+.badge--silver .badge__tier { color: #8a8f98 !important; }
+.badge--gold .badge__tier { color: #c48a12 !important; }
+.badge--diamond .badge__tier { color: #2e93c9 !important; }
+.badge__bar { width: 100%; height: 6px; border-radius: 99px; background: var(--surface-3); overflow: hidden; margin: 4px 0 2px; }
+.badge__bar i { display: block; height: 100%; border-radius: inherit; background: var(--coral); }
+.badge .badge__count { font-size: inherit; white-space: nowrap; font-weight: 700; }
+.badge__pips { display: flex; gap: 5px; margin-top: 4px; }
+.badge__pips i { width: 8px; height: 8px; border-radius: 50%; background: var(--surface-3); }
+.badge__pips i:nth-child(1).on { background: #cd7f32; }
+.badge__pips i:nth-child(2).on { background: #a9adb5; }
+.badge__pips i:nth-child(3).on { background: #e9b13a; }
+.badge__pips i:nth-child(4).on { background: #7fc8f0; }
+.badge:not(.is-on) { filter: none; opacity: 0.75; }
+.badge:not(.is-on) .badge__icon > span { filter: grayscale(1); opacity: 0.5; }
+@media (max-width: 640px) {
+  .progress-card { flex-direction: column; text-align: center; }
+  .badges { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .badge { padding: 14px 10px 12px; }
+  .xp-rules li { grid-template-columns: 28px 1fr; row-gap: 2px; }
+  .xp-rules em { grid-column: 2; text-align: left; }
+}
+/* dark: chips on light class hero */
+html[data-theme="dark"] .class-hero:not(.class-hero--advanced) .year { background: #2a1216; color: #fff; }
+html[data-theme="dark"] .class-hero .teacher-card { background: rgba(255, 255, 255, 0.55); color: #2a1216; }
+html[data-theme="dark"] .class-hero .teacher-card :is(b, small) { color: #2a1216; }
