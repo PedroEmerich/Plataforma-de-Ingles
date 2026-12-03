@@ -15,12 +15,15 @@
   const io = new IntersectionObserver(
     (entries) => {
       entries.forEach((e) => {
-        if (!e.isIntersecting) return;
         const el = e.target;
+        if (!e.isIntersecting) {
+          // scrolling back up: hide again what is now below the screen (reverse of the reveal)
+          if (e.boundingClientRect.top > 0) { el.style.transitionDelay = "0s"; el.classList.remove("is-in"); }
+          return;
+        }
         const siblings = [...el.parentElement.children].filter((c) => c.classList.contains("reveal"));
         el.style.transitionDelay = Math.max(0, siblings.indexOf(el)) * 0.08 + "s";
         el.classList.add("is-in");
-        io.unobserve(el);
       });
     },
     { threshold: 0.15, rootMargin: "0px 0px -40px 0px" }
@@ -133,23 +136,43 @@
   }
   requestAnimationFrame(loop);
 
-  /* ---------- Testimonials: drag to scroll ---------- */
+  /* ---------- Testimonials: endless slow drift to the left (drag/swipe still works) ---------- */
   const testi = document.querySelector(".testi-track");
   if (testi) {
-    let down = false, startX = 0, startScroll = 0;
+    const originals = [...testi.children];
+    originals.forEach((f) => { const c = f.cloneNode(true); c.setAttribute("aria-hidden", "true"); testi.appendChild(c); });
+    const half = () => testi.scrollWidth / 2;
+    let pos = 0, paused = false, resumeT = 0, last = performance.now(), visible = true;
+    let down = false, startX = 0, startPos = 0;
+    const speed = reduceMotion ? 0 : 28; // px per second
+    const wrap = () => { const h = half(); if (pos >= h) pos -= h; if (pos < 0) pos += h; };
+    const pauseFor = (ms) => { paused = true; clearTimeout(resumeT); resumeT = setTimeout(() => { paused = false; pos = testi.scrollLeft; }, ms); };
+    new IntersectionObserver((es) => { visible = es[0].isIntersecting; }).observe(testi);
+    (function drift(now) {
+      const dt = Math.min(now - last, 64) / 1000;
+      last = now;
+      if (visible && !paused && !down) { pos += speed * dt; wrap(); testi.scrollLeft = pos; }
+      requestAnimationFrame(drift);
+    })(last);
+    if (finePointer) {
+      testi.addEventListener("mouseenter", () => { paused = true; clearTimeout(resumeT); });
+      testi.addEventListener("mouseleave", () => { paused = false; pos = testi.scrollLeft; });
+    }
+    testi.addEventListener("touchstart", () => pauseFor(60000), { passive: true });
+    testi.addEventListener("touchend", () => pauseFor(1800), { passive: true });
     testi.addEventListener("pointerdown", (e) => {
       if (e.pointerType !== "mouse") return;
-      down = true;
-      startX = e.clientX;
-      startScroll = testi.scrollLeft;
+      down = true; startX = e.clientX; startPos = testi.scrollLeft;
       testi.classList.add("is-dragging");
     });
     window.addEventListener("pointermove", (e) => {
       if (!down) return;
-      testi.scrollLeft = startScroll - (e.clientX - startX) * 1.4;
+      pos = startPos - (e.clientX - startX) * 1.4; wrap();
+      testi.scrollLeft = pos;
     });
     window.addEventListener("pointerup", () => {
-      down = false;
+      if (!down) return;
+      down = false; pos = testi.scrollLeft;
       testi.classList.remove("is-dragging");
     });
   }
@@ -168,11 +191,16 @@
     let i = 0;
     word.innerHTML = [...word.textContent].map((c) => (c === " " ? '<span class="ch sp"> </span>' : `<span class="ch" style="--i:${i++}">${c}</span>`)).join("");
     const chars = [...word.querySelectorAll(".ch:not(.sp)")];
-    new IntersectionObserver((es, o) => {
-      if (!es[0].isIntersecting) return;
-      word.classList.add("is-in");
-      setTimeout(() => word.classList.add("is-live"), 1400);
-      o.disconnect();
+    let liveT;
+    new IntersectionObserver((es) => {
+      const e = es[0];
+      clearTimeout(liveT);
+      if (e.isIntersecting) {
+        word.classList.add("is-in");
+        liveT = setTimeout(() => word.classList.add("is-live"), 1400);
+      } else if (e.boundingClientRect.top > 0) {
+        word.classList.remove("is-in", "is-live");
+      }
     }, { threshold: 0.3 }).observe(word);
     if (finePointer && !reduceMotion) {
       let mx = -9999, my = -9999, raf = 0;
