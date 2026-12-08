@@ -885,3 +885,49 @@ html[data-theme="dark"] .side__goo { filter: url(#goo) drop-shadow(3px 3px 0 #00
 html[data-theme="dark"] .class-hero:not(.class-hero--advanced) .year { background: #2a1216; color: #fff; }
 html[data-theme="dark"] .class-hero .teacher-card { background: rgba(255, 255, 255, 0.55); color: #2a1216; }
 html[data-theme="dark"] .class-hero .teacher-card :is(b, small) { color: #2a1216; }
+
+/* ---------- Correção de entregas ---------- */
+.btn--danger { --bg: #c8283a; }
+.sub--review { flex-direction: column; align-items: stretch; gap: 14px; padding: 18px; }
+.sub--review.is-graded { background: var(--surface-2); }
+.sub__head { display: flex; align-items: center; gap: 14px; }
+.sub__head .ok { color: var(--ok-fg); font-weight: 700; }
+.sub__head .late { color: var(--coral); font-weight: 700; }
+.review { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.review__label { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.review__label span { display: inline-flex; align-items: center; gap: 6px; }
+.review__label .ic { width: 16px; height: 16px; }
+.review__label small { text-transform: none; letter-spacing: 0; font-weight: 500; }
+.review__label--sm { margin-top: 14px; }
+.sub--review .sub__answer {
+  margin: 0; padding: 16px 18px; border-radius: 14px; border: 1px solid var(--line); background: var(--white);
+  font-size: 1rem; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere;
+  max-height: 520px; overflow-y: auto;
+}
+.sub--review .atts { margin: 0; }
+.grade-box { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); }
+.is-graded .grade-box { background: var(--white); }
+.grade-box__score { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.grade-box__input { display: inline-flex; align-items: baseline; gap: 4px; font-weight: 700; color: var(--muted); }
+.grade-box__input input[type="number"] { width: 84px; font-size: 1.4rem; font-weight: 800; text-align: center; padding: 8px; }
+.score-pick { display: flex; flex-wrap: wrap; gap: 6px; }
+.score-pick button { width: 38px; height: 38px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--white); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; transition: transform 0.15s, background 0.15s, border-color 0.15s; }
+.score-pick button:hover { transform: translateY(-2px); border-color: var(--coral); }
+.score-pick button.on { background: var(--coral); border-color: var(--coral); color: #fff; }
+.grade-box textarea { resize: vertical; min-height: 96px; }
+.fb-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.fb-chips .chip { font-size: 0.78rem; padding: 5px 10px; }
+.grade-box__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+html[data-theme="dark"] .sub--review .sub__answer, html[data-theme="dark"] .score-pick button, html[data-theme="dark"] .is-graded .grade-box { background: var(--surface-3); }
+@media (max-width: 900px) {
+  .review { grid-template-columns: minmax(0, 1fr); }
+  .sub--review .sub__answer { max-height: 360px; }
+}
+@media (max-width: 600px) {
+  .sub--review { padding: 14px; }
+  .sub__head .status { align-self: flex-start; }
+  .grade-box__foot .btn { width: 100%; justify-content: center; }
+  .grade-box { padding: 12px; }
+  .score-pick { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); width: 100%; }
+  .score-pick button { width: auto; }
+}

@@ -270,15 +270,15 @@
         response: ["texto"],
         attachments: [{ id: "att-link-friends", kind: "link", name: "Cena de Friends (YouTube)", url: "https://www.youtube.com/results?search_query=friends+s01e01+how+you+doin" }],
         description: "Assista à primeira cena do episódio (até 5:30) sem legenda.\n\n1. Anote 5 expressões que você ouviu.\n2. O que significa “How you doin'?” no contexto do Joey?\n3. Escreva 3 frases usando as expressões.",
-        submissions: [sub("s-ana", -0.3, "1. Let's go / 2. Come on / ...\nJoey uses it to flirt! 😂")] },
+        submissions: [sub("s-ana", -0.3, "1. Expressions I heard:\n- \"There's nothing to tell!\"\n- \"Come on, you're going out with the guy!\"\n- \"Let's go!\"\n- \"I just feel like someone reached down my throat...\"\n- \"Welcome back to the world!\"\n\n2. \"How you doin'?\" is Joey's pick-up line. He says it with a special voice when he is flirting with a girl. It is not a real question about how the person is, it's a joke to show he is interested. 😂\n\n3. My sentences:\n- There's nothing to tell, we are just friends!\n- Come on, you can do it!\n- Welcome back to the world, I missed you!")] },
       { id: "a-past", classId: "c-inter26", title: "Simple Past vs Present Perfect", type: "exercicio", due: d(-2), points: 10, createdAt: d(-9),
         response: ["texto", "arquivo"],
         attachments: [{ id: "att-pdf-aula7", kind: "pdf", name: "exercicios-aula-7.pdf", size: 1400, mime: "application/pdf" }],
         description: "Complete as 15 frases do material da aula 7 escolhendo entre Simple Past e Present Perfect. Justifique 3 delas.",
         submissions: [
-          sub("s-lucas", -3, "1. have been 2. went 3. has lived ...", 9, "Muito bom, Lucas! Só cuidado com o 'since' na frase 11 ✨"),
-          sub("s-ana", -4, "1. have been 2. went 3. has lived ...", 10, "Perfect! 💯"),
-          sub("s-gabriel", -2.1, "1. was 2. went 3. lived ..."),
+          sub("s-lucas", -3, "1. have been\n2. went\n3. has lived\n4. saw\n5. have never eaten\n6. finished\n7. has already left\n8. bought\n9. have known\n10. visited\n11. has worked since 2019\n12. didn't call\n13. have you ever been\n14. lost\n15. hasn't arrived yet\n\nJustificativas:\n- 2: \"yesterday\" é tempo terminado, então Simple Past.\n- 9: começou no passado e continua até hoje (Present Perfect).\n- 13: experiência de vida, sem tempo definido.", 9, "Muito bom, Lucas! Só cuidado com o 'since' na frase 11 ✨"),
+          sub("s-ana", -4, "1. have been\n2. went\n3. has lived\n4. saw\n5. have never eaten\n6. finished\n7. has already left\n8. bought\n9. have known\n10. visited\n11. has worked\n12. didn't call\n13. have you ever been\n14. lost\n15. hasn't arrived yet\n\nJustificativas:\n- 4: \"last week\" marca o tempo terminado.\n- 7: \"already\" pede Present Perfect.\n- 15: \"yet\" em frase negativa → Present Perfect.", 10, "Perfect! 💯"),
+          sub("s-gabriel", -2.1, "1. was\n2. went\n3. lived\n4. saw\n5. never ate\n6. finished\n7. already left\n8. bought\n9. knew\n10. visited\n11. worked\n12. didn't call\n13. did you ever go\n14. lost\n15. didn't arrive\n\nJustificativas:\n- 2: aconteceu ontem.\n- 5: acho que é passado porque é algo que não aconteceu.\n- 13: é uma pergunta sobre o passado."),
         ] },
       { id: "a-thanks", classId: "c-inter26", title: "Thanksgiving: 5 things you should know", type: "leitura", due: d(4), points: 5, createdAt: d(-1),
         description: "Leia o post sobre Thanksgiving e responda: qual tradição você achou mais curiosa e por quê? (mínimo 5 linhas, em inglês)",
@@ -292,10 +292,10 @@
         submissions: [sub("s-joao", -6, "Done! ex 1-4", 8, "Good job! Revise 'thirteen' x 'thirty' 😉"), sub("s-davi", -5.5, "ex 1 a 4 feitos", 7, "Nice! Vamos praticar os números de 40 a 90.")] },
       { id: "a-debate", classId: "c-adv26", title: "Debate: Social media & teens", type: "writing", due: d(3), points: 15, createdAt: d(-2),
         description: "Write a 250-word opinion essay: Should social media be banned for under-16s? Use at least 4 linking words.",
-        submissions: [sub("s-mari", -0.2, "In recent years, the debate over...")] },
+        submissions: [sub("s-mari", -0.2, "In recent years, the debate over whether social media should be banned for teenagers under 16 has become more intense. In my opinion, a total ban is not the best solution, although some limits are necessary.\n\nFirst of all, social media can be harmful. Many studies show that teens who spend hours on Instagram or TikTok feel more anxious and compare themselves with unrealistic images. Moreover, there is cyberbullying, which can be very dangerous.\n\nHowever, banning it completely would not work. Teenagers would simply lie about their age, and they would lose the positive side: talking to friends, learning new things and even practising English, like I do!\n\nTherefore, I believe the solution is education and control. Parents and schools should teach teens how to use these apps in a healthy way, and companies should create stricter rules for young users.\n\nIn conclusion, social media is a tool. Instead of banning it, we should teach young people to use it wisely.")] },
       { id: "a-come", classId: "c-adv26", title: "Phrasal verbs with “come”", type: "exercicio", due: d(-1), points: 10, createdAt: d(-7),
         description: "Use come up with, come across, come down with, come over e come along em frases sobre a sua semana.",
-        submissions: [sub("s-helena", -2, "I came across an old friend...", 10, "Brilliant! 🌟"), sub("s-rafael", -1.2, "I came up with a new idea for...")] },
+        submissions: [sub("s-helena", -2, "- I came across an old friend at the supermarket on Monday, I hadn't seen her in years!\n- On Tuesday I came up with a great idea for my sister's birthday party.\n- Unfortunately, I came down with a cold on Wednesday and stayed home.\n- My cousins came over on Friday night to watch a movie.\n- On Saturday I went to the beach and my best friend came along.", 10, "Brilliant! 🌟"), sub("s-rafael", -1.2, "- I came up with a new idea for my project at work.\n- I came across a very interesting video about space on YouTube.\n- My brother came down with flu, so I took care of him.\n- Some friends came over to my house on Saturday to play video games.\n- I went to the gym and my neighbour came along with me.")] },
     ];
 
     const reacts = (o) => Object.fromEntries(REACTIONS.map((r) => [r, o[r] || []]));
@@ -339,7 +339,19 @@
   function load() {
     try {
       const d = JSON.parse(localStorage.getItem(STORE));
-      if (d && d.v === 3) return d;
+      if (d && d.v === 3) {
+        // respostas do demo antigo vinham cortadas com "..." → troca pela versão completa
+        const fresh = seed();
+        d.activities.forEach((a) => {
+          const fa = fresh.activities.find((x) => x.id === a.id);
+          a.submissions.forEach((sb) => {
+            const fs = fa && fa.submissions.find((x) => x.studentId === sb.studentId);
+            if (fs && /\.\.\.\s*$|\/ \.\.\./.test(sb.answer || "") && fs.answer.length > sb.answer.length) sb.answer = fs.answer;
+          });
+        });
+        persist(d);
+        return d;
+      }
     } catch (e) {}
     const s = seed();
     persist(s);
@@ -732,24 +744,46 @@
         ${st.length ? `<div class="subs">${st.map((u) => {
           const s = a.submissions.find((x) => x.studentId === u.id);
           if (!s) return `<div class="sub sub--pending">${avatar(u)}<div class="sub__main"><b>${esc(u.name)}</b><small>Ainda não entregou</small></div><span class="status status--pending">Pendente</span></div>`;
-          return `
-            <div class="sub">
-              ${avatar(u)}
-              <div class="sub__main">
-                <b>${esc(u.name)}</b><small>Entregue ${rel(s.at)}</small>
-                ${s.answer ? `<div class="sub__answer">${nl2br(s.answer)}</div>` : ""}
-                ${attList(s.attachments)}
-                <form class="grade-form" data-form="grade" data-id="${a.id}" data-user="${u.id}">
-                  <label class="field field--inline"><span>Nota</span><input type="number" name="grade" min="0" max="10" step="0.5" value="${s.grade ?? ""}" required /></label>
-                  <input name="feedback" placeholder="Feedback para o aluno ✨" value="${esc(s.feedback)}" />
-                  <button class="btn btn--sm ${s.grade != null ? "btn--white" : ""}">${s.grade != null ? "Atualizar" : "Corrigir"}</button>
-                </form>
-              </div>
-              <span class="status ${s.grade != null ? "status--done" : "status--review"}">${s.grade != null ? `Nota ${s.grade}` : "Para corrigir"}</span>
-            </div>`;
+          return reviewCard(a, u, s);
         }).join("")}</div>` : empty("Esta turma não tem alunos.", "👋")}
       </section>`;
   };
+
+  const QUICK_FB = ["Excelente! 🌟", "Muito bom, continue assim! 💪", "Ótima pronúncia! 🎙️", "Revise a gramática da aula 😉", "Cuidado com a ortografia ✍️", "Faltou desenvolver mais a resposta"];
+  function reviewCard(a, u, s) {
+    const done = s.grade != null;
+    const onTime = s.at <= a.due;
+    const words = (s.answer || "").trim().split(/\s+/).filter(Boolean).length;
+    const xp = (g) => Math.round(g * 5) + (g === 10 ? 25 : 0);
+    return `
+      <article class="sub sub--review ${done ? "is-graded" : ""}">
+        <header class="sub__head">
+          ${avatar(u)}
+          <div class="sub__main"><b>${esc(u.name)}</b><small>Entregue ${rel(s.at)} · <span class="${onTime ? "ok" : "late"}">${onTime ? "no prazo" : "com atraso"}</span></small></div>
+          <span class="status ${done ? "status--done" : "status--review"}">${done ? `Nota ${s.grade}` : "Para corrigir"}</span>
+        </header>
+        <div class="review">
+          <div class="review__answer">
+            <div class="review__label"><span>${icon("edit")} Resposta do aluno</span>${words ? `<small>${words} palavras</small>` : ""}</div>
+            ${s.answer ? `<div class="sub__answer">${esc(s.answer)}</div>` : '<p class="muted small">Sem texto — veja os anexos abaixo.</p>'}
+            ${s.attachments && s.attachments.length ? `<div class="review__label review__label--sm"><span>${icon("clip")} Anexos</span></div>${attList(s.attachments)}` : ""}
+          </div>
+          <form class="grade-box" data-form="grade" data-id="${a.id}" data-user="${u.id}">
+            <div class="review__label"><span>${icon("star")} ${done ? "Correção enviada" : "Sua correção"}</span></div>
+            <div class="grade-box__score">
+              <label class="grade-box__input"><input type="number" name="grade" min="0" max="10" step="0.5" value="${s.grade ?? ""}" placeholder="–" required aria-label="Nota de 0 a 10" /><span>/10</span></label>
+              <div class="score-pick" role="group" aria-label="Nota rápida">${[5, 6, 7, 8, 9, 10].map((g) => `<button type="button" class="${s.grade === g ? "on" : ""}" data-action="pick-grade" data-g="${g}">${g}</button>`).join("")}</div>
+            </div>
+            <label class="field"><span>Feedback para ${esc(first(u.name))}</span><textarea name="feedback" rows="4" placeholder="Comente o que ficou bom e o que dá pra melhorar ✨">${esc(s.feedback)}</textarea></label>
+            <div class="fb-chips">${QUICK_FB.map((t) => `<button type="button" class="chip" data-action="fb-chip" data-t="${esc(t)}">${esc(t)}</button>`).join("")}</div>
+            <div class="grade-box__foot">
+              <small class="muted" data-xp-hint>${done ? "Já corrigida — você pode ajustar a nota ou o feedback." : s.grade != null ? "" : "O aluno ganha XP quando você envia a nota."}</small>
+              <button class="btn btn--sm ${done ? "btn--white" : ""}">${icon("check")} ${done ? "Atualizar correção" : "Enviar correção"}</button>
+            </div>
+          </form>
+        </div>
+      </article>`;
+  }
 
   T.mural = (m) => {
     let posts = db.posts;
@@ -791,9 +825,11 @@
                   <td>${u.streak ? `🔥 ${u.streak} dias` : '<span class="muted">—</span>'}</td>
                   <td>${st.delivered}/${st.total}</td>
                   <td><div class="row-actions">
-                    <button class="icon-btn" data-action="edit-student" data-id="${u.id}" title="Editar">${icon("edit")}</button>
-                    <button class="icon-btn" data-action="toggle-student" data-id="${u.id}" title="${u.active ? "Inativar" : "Reativar"}">${icon(u.active ? "pause" : "play")}</button>
-                    <button class="icon-btn icon-btn--danger" data-action="delete-student" data-id="${u.id}" title="${u.active ? "Inative o aluno para poder excluir" : "Excluir"}" ${u.active ? "disabled" : ""}>${icon("trash")}</button>
+                    ${u.active
+                      ? `<button class="icon-btn" data-action="toggle-student" data-id="${u.id}" title="Inativar">${icon("pause")}</button>
+                    <button class="icon-btn" data-action="edit-student" data-id="${u.id}" title="Editar">${icon("edit")}</button>`
+                      : `<button class="icon-btn" data-action="toggle-student" data-id="${u.id}" title="Reativar">${icon("play")}</button>
+                    <button class="icon-btn icon-btn--danger" data-action="delete-student" data-id="${u.id}" title="Excluir">${icon("trash")}</button>`}
                   </div></td>
                 </tr>`;
               }).join("") || `<tr><td colspan="8">${empty("Nenhum aluno encontrado.", "🔍")}</td></tr>`}
@@ -821,11 +857,13 @@
         ${row("Na plataforma desde", fmtDate(u.joinedAt))}
       </div>
       <div class="sd-actions">
-        <button class="btn btn--danger-ghost btn--sm" data-action="delete-student" data-id="${u.id}" ${u.active ? 'disabled title="Inative o aluno para poder excluir"' : ""}>${icon("trash")} Excluir</button>
-        <button class="btn btn--ghost btn--sm" data-action="toggle-student" data-id="${u.id}">${icon(u.active ? "pause" : "play")} ${u.active ? "Inativar" : "Reativar"}</button>
-        <button class="btn btn--sm" data-action="edit-student" data-id="${u.id}">${icon("edit")} Editar</button>
+        ${u.active
+          ? `<button class="btn btn--ghost btn--sm" data-action="toggle-student" data-id="${u.id}">${icon("pause")} Inativar</button>
+        <button class="btn btn--sm" data-action="edit-student" data-id="${u.id}">${icon("edit")} Editar</button>`
+          : `<button class="btn btn--ghost btn--sm" data-action="toggle-student" data-id="${u.id}">${icon("play")} Reativar</button>
+        <button class="btn btn--danger btn--sm" data-action="delete-student" data-id="${u.id}">${icon("trash")} Excluir</button>`}
       </div>
-      ${u.active ? '<p class="muted small sd-note">Para excluir, primeiro inative o aluno.</p>' : ""}`;
+      ${u.active ? "" : '<p class="muted small sd-note">Aluno inativo: reative para editar.</p>'}`;
   }
   function studentEdit(u) {
     return `
@@ -1714,6 +1752,18 @@
         </form>`);
     },
     "student-detail"(el) { openModal("Aluno", studentDetail(user(el.dataset.id))); },
+    "pick-grade"(el) {
+      const f = el.closest("form");
+      f.grade.value = el.dataset.g;
+      f.querySelectorAll(".score-pick button").forEach((b) => b.classList.toggle("on", b === el));
+      const g = +el.dataset.g, hint = f.querySelector("[data-xp-hint]");
+      if (hint && !f.closest(".is-graded")) hint.textContent = `${first(user(f.dataset.user).name)} vai ganhar +${Math.round(g * 5) + (g === 10 ? 25 : 0)} XP${g === 10 ? " (bônus de nota máxima!)" : ""}.`;
+    },
+    "fb-chip"(el) {
+      const ta = el.closest("form").feedback;
+      ta.value = ta.value.trim() ? `${ta.value.trim()} ${el.dataset.t}` : el.dataset.t;
+      ta.focus();
+    },
     "edit-student"(el) { openModal("Aluno", studentEdit(user(el.dataset.id))); },
     "toggle-student"(el) {
       const u = user(el.dataset.id);
